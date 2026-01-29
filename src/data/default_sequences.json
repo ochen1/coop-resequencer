@@ -1,0 +1,366 @@
+{
+  "document_info": {
+    "title": "Work Term Sequencing, 2025-2026",
+    "university": "University of Alberta",
+    "department": "Engineering Co-op Program",
+    "updated": "October, 2025",
+    "website": "www.coop.engineering.ualberta.ca"
+  },
+  "schedule_table": [
+    {
+      "discipline": "Chemical (CPC), (Clean Energy), (Bioprocessing)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "WORK TERM 2",
+        "winter": "Study 5",
+        "summer": "Study 6"
+      },
+      "year_4": {
+        "fall": "WORK TERM 3",
+        "winter": "Study 7",
+        "summer": "WORK TERM 4"
+      },
+      "year_5": {
+        "fall": "WORK TERM 5",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Civil & Civil (Environmental)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "WORK TERM 2",
+        "winter": "Study 5",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "Study 6",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Computer (Nanoscale System Design) (Software)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "Study 5",
+        "winter": "WORK TERM 2",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "Study 6",
+        "winter": "Study 7",
+        "summer": "WORK TERM 4"
+      },
+      "year_5": {
+        "fall": "WORK TERM 5",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Electrical",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "Study 5",
+        "winter": "WORK TERM 2",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "Study 6",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Electrical (Nanoengineering)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "Study 5",
+        "winter": "WORK TERM 2",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "WORK TERM 4",
+        "winter": "Study 6",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Engineering Physics & Engineering Physics (Nanoengineering)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "Study 5",
+        "winter": "WORK TERM 2",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "WORK TERM 4",
+        "winter": "Study 6",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Materials",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "Study 5",
+        "winter": "WORK TERM 2",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "Study 6",
+        "winter": "Study 7",
+        "summer": "WORK TERM 4"
+      },
+      "year_5": {
+        "fall": "WORK TERM 5",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Mechanical 1*",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "WORK TERM 2",
+        "winter": "Study 5",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "WORK TERM 4",
+        "winter": "Study 6",
+        "summer": "Study 7"
+      },
+      "year_5": {
+        "fall": "WORK TERM 5",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Mechanical 1 (new admits from 2025)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "Study 5"
+      },
+      "year_3": {
+        "fall": "WORK TERM 1",
+        "winter": "WORK TERM 2",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "Study 6",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Mechanical 2*",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "WORK TERM 1",
+        "summer": "Study 4"
+      },
+      "year_3": {
+        "fall": "Study 5",
+        "winter": "WORK TERM 2",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "Study 6",
+        "winter": "WORK TERM 3",
+        "summer": "Study 7"
+      },
+      "year_5": {
+        "fall": "WORK TERM 5",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Mechanical 2 (new admits from 2025)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "WORK TERM 2",
+        "winter": "Study 5",
+        "summer": "Study 6"
+      },
+      "year_4": {
+        "fall": "WORK TERM 3",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Mechanical 3 (Biomedical)",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 2"
+      },
+      "year_3": {
+        "fall": "WORK TERM 3",
+        "winter": "Study 5",
+        "summer": "Study 6"
+      },
+      "year_4": {
+        "fall": "Study 7",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 8",
+        "winter": "Study 9"
+      }
+    },
+    {
+      "discipline": "Mechanical 4*",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "Study 5"
+      },
+      "year_3": {
+        "fall": "WORK TERM 1",
+        "winter": "WORK TERM 2",
+        "summer": "Study 6"
+      },
+      "year_4": {
+        "fall": "WORK TERM 3",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Mechatronics & Robotics",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "WORK TERM 2",
+        "winter": "Study 5",
+        "summer": "Study 6"
+      },
+      "year_4": {
+        "fall": "WORK TERM 3",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Mining",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "WORK TERM 2",
+        "winter": "Study 5",
+        "summer": "Study 6"
+      },
+      "year_4": {
+        "fall": "WORK TERM 3",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    },
+    {
+      "discipline": "Petroleum",
+      "year_2": {
+        "fall": "Study 3",
+        "winter": "Study 4",
+        "summer": "WORK TERM 1"
+      },
+      "year_3": {
+        "fall": "WORK TERM 2",
+        "winter": "Study 5",
+        "summer": "WORK TERM 3"
+      },
+      "year_4": {
+        "fall": "Study 6",
+        "winter": "WORK TERM 4",
+        "summer": "WORK TERM 5"
+      },
+      "year_5": {
+        "fall": "Study 7",
+        "winter": "Study 8"
+      }
+    }
+  ],
+  "notes": [
+    "*Mechanical students admitted to Co-op prior to Fall 2025 may be following one of the sequences marked with \"*\""
+  ]
+}

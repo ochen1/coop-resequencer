@@ -1,0 +1,181 @@
+{
+  "qualifying_year": {
+    "program_id": "83321",
+    "program_name": "Bachelor of Science in Engineering - Qualifying Year",
+    "calendar_url": "https://calendar.ualberta.ca/preview_program.php?catoid=56&poid=83321",
+    "terms": [
+      {
+        "termNumber": 1,
+        "termType": "study",
+        "semester": { "year": 1, "season": "fall" },
+        "courses": [
+          { "courseId": "CHEM-103", "name": "Introductory University Chemistry I", "required": true },
+          { "courseId": "ENGG-100", "name": "Success in Engineering", "required": true },
+          { "courseId": "ENGG-130", "name": "Engineering Mechanics", "required": true },
+          { "courseId": "ENGL-199", "name": "English for Engineering Students", "required": true },
+          { "courseId": "MATH-100", "name": "Calculus for Engineering I", "required": true },
+          { "courseId": "PHYS-130", "name": "Wave Motion, Optics, and Sound", "required": true }
+        ]
+      },
+      {
+        "termNumber": 2,
+        "termType": "study",
+        "semester": { "year": 1, "season": "winter" },
+        "courses": [
+          { "courseId": "CHEM-105", "name": "Introductory University Chemistry II", "required": true },
+          { "courseId": "ENCMP-100", "name": "Computer Programming for Engineers", "required": true },
+          { "courseId": "ENGG-160", "name": "Introduction to Engineering Design, Communication, and Profession", "required": true },
+          { "courseId": "ENPH-131", "name": "Mechanics", "required": true },
+          { "courseId": "MATH-101", "name": "Calculus for Engineering II", "required": true },
+          { "courseId": "MATH-102", "name": "Applied Linear Algebra", "required": true }
+        ]
+      }
+    ]
+  },
+  "year1_courses": [
+    {
+      "id": "CHEM-103",
+      "department": "CHEM",
+      "number": "103",
+      "name": "Introductory University Chemistry I",
+      "units": 3,
+      "description": "An introductory course in university-level chemistry for students in Engineering.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["fall"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "ENGG-100",
+      "department": "ENGG",
+      "number": "100",
+      "name": "Success in Engineering",
+      "units": 1,
+      "description": "Introduction to professional development, time management, and strategies for success in engineering.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["fall"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "ENGG-130",
+      "department": "ENGG",
+      "number": "130",
+      "name": "Engineering Mechanics",
+      "units": 3,
+      "description": "Statics of particles and rigid bodies, introduction to dynamics.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["fall"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "ENGL-199",
+      "department": "ENGL",
+      "number": "199",
+      "name": "English for Engineering Students",
+      "units": 3,
+      "description": "Writing and communication skills for engineering students.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["fall", "winter"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "MATH-100",
+      "department": "MATH",
+      "number": "100",
+      "name": "Calculus for Engineering I",
+      "units": 3,
+      "description": "Differential calculus and applications.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["fall"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "PHYS-130",
+      "department": "PHYS",
+      "number": "130",
+      "name": "Wave Motion, Optics, and Sound",
+      "units": 3,
+      "description": "Waves, optics, and acoustics for engineering students.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["fall"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "CHEM-105",
+      "department": "CHEM",
+      "number": "105",
+      "name": "Introductory University Chemistry II",
+      "units": 3,
+      "description": "Continuation of university-level chemistry for engineering.",
+      "prerequisites": [{ "type": "required", "courses": ["CHEM-103"] }],
+      "corequisites": [],
+      "offeredTerms": ["winter"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "ENCMP-100",
+      "department": "ENCMP",
+      "number": "100",
+      "name": "Computer Programming for Engineers",
+      "units": 3,
+      "description": "Introduction to computer programming using Python.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["winter"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "ENGG-160",
+      "department": "ENGG",
+      "number": "160",
+      "name": "Introduction to Engineering Design, Communication, and Profession",
+      "units": 3,
+      "description": "Team-based design project and introduction to engineering profession.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["winter"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "ENPH-131",
+      "department": "ENPH",
+      "number": "131",
+      "name": "Mechanics",
+      "units": 3,
+      "description": "Classical mechanics for engineering students.",
+      "prerequisites": [],
+      "corequisites": ["MATH-100"],
+      "offeredTerms": ["winter"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "MATH-101",
+      "department": "MATH",
+      "number": "101",
+      "name": "Calculus for Engineering II",
+      "units": 3,
+      "description": "Integral calculus and applications.",
+      "prerequisites": [{ "type": "required", "courses": ["MATH-100"] }],
+      "corequisites": [],
+      "offeredTerms": ["winter"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    },
+    {
+      "id": "MATH-102",
+      "department": "MATH",
+      "number": "102",
+      "name": "Applied Linear Algebra",
+      "units": 3,
+      "description": "Linear algebra for engineering applications.",
+      "prerequisites": [],
+      "corequisites": [],
+      "offeredTerms": ["winter"],
+      "lastUpdated": "2025-01-29T00:00:00.000Z"
+    }
+  ]
+}
