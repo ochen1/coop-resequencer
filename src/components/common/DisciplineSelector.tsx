@@ -21,15 +21,15 @@ export function DisciplineSelector() {
   };
   
   return (
-    <div className="space-y-2">
-      <label className="text-sm font-medium text-gray-700">
-        Select Your Discipline
+    <div className="flex items-center gap-2">
+      <label className="text-xs font-medium text-gray-500 whitespace-nowrap">
+        Discipline
       </label>
       <Select 
         value={selectedDiscipline?.discipline || ''} 
         onValueChange={handleSelect}
       >
-        <SelectTrigger className="w-full md:w-[400px]">
+        <SelectTrigger className="w-[320px] h-8 text-sm">
           <SelectValue placeholder="Choose a discipline..." />
         </SelectTrigger>
         <SelectContent>

@@ -29,14 +29,14 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
   );
   
   return (
-    <div className="bg-gray-50 rounded-lg border border-gray-200">
-      {/* Year Header */}
-      <div className="bg-uofa-green text-white px-4 py-2 rounded-t-lg">
-        <h3 className="font-semibold text-center">Year {year}</h3>
+    <div className="bg-gray-50 rounded-md border border-gray-200 overflow-hidden">
+      {/* Year Header - Compact */}
+      <div className="bg-uofa-green text-white px-2 py-1.5 text-center">
+        <h3 className="font-semibold text-sm">Year {year}</h3>
       </div>
       
-      {/* Term Slots */}
-      <div className="p-3 space-y-4">
+      {/* Term Slots - Compact spacing */}
+      <div className="p-1.5 space-y-1.5">
         {sortedPlacements.map((placement, index) => {
           const termViolations = getViolationsForTerm(placement.id, violations);
           const isActive = activeId === placement.id;
@@ -45,8 +45,8 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
           
           return (
             <div key={placement.id} className="relative">
-              {/* Season Label */}
-              <div className="text-xs text-gray-500 mb-1 font-medium">
+              {/* Season Label - Smaller */}
+              <div className="text-[10px] text-gray-400 mb-0.5 font-medium uppercase tracking-wide">
                 {seasonLabels[placement.semester.season]}
               </div>
               
@@ -64,8 +64,8 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
         
         {/* Empty state if no placements */}
         {sortedPlacements.length === 0 && (
-          <div className="text-center text-gray-400 py-8 text-sm">
-            No terms scheduled
+          <div className="text-center text-gray-400 py-4 text-xs">
+            No terms
           </div>
         )}
       </div>

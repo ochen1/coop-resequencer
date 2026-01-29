@@ -1,20 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { DisciplineSelector } from '@/components/common/DisciplineSelector';
 import { StartYearSelector } from '@/components/common/StartYearSelector';
-import { SettingsPanel } from '@/components/common/SettingsPanel';
 import { SequenceEditor } from '@/components/sequence/SequenceEditor';
 import { ConstraintPanel } from '@/components/constraints/ConstraintPanel';
 import { CourseSchedulePanel } from '@/components/courses/CourseSchedulePanel';
 import { PrerequisiteGraphPanel } from '@/components/courses/PrerequisiteGraphPanel';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Info, AlertTriangle, BookOpen, GitBranch, AlertCircle, Settings } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { AlertCircle, AlertTriangle, ChevronDown, ChevronUp, RotateCcw, Settings, BookOpen, GitBranch } from 'lucide-react';
 
 export default function Home() {
   const { 
@@ -25,8 +24,16 @@ export default function Home() {
     setError, 
     selectedDiscipline,
     courseConflicts,
-    violations
+    violations,
+    autoRenumber,
+    toggleAutoRenumber,
+    reset,
+    placements,
+    defaultPlacements
   } = useSequenceStore();
+  
+  const [showDetails, setShowDetails] = useState(false);
+  const [detailsTab, setDetailsTab] = useState<'constraints' | 'courses' | 'prereqs'>('constraints');
   
   // Load disciplines on mount
   useEffect(() => {
@@ -54,189 +61,192 @@ export default function Home() {
   const errorCount = violations.filter(v => v.type === 'error').length;
   const warningCount = violations.filter(v => v.type === 'warning').length;
   const conflictCount = courseConflicts.length;
+  const hasChanges = JSON.stringify(placements) !== JSON.stringify(defaultPlacements);
+  
+  const studyCount = placements.filter(p => p.term.type === 'study').length;
+  const workCount = placements.filter(p => p.term.type === 'work').length;
+  const gapCount = placements.filter(p => p.term.type === 'gap').length;
   
   return (
-    <>
+    <div className="min-h-screen flex flex-col">
       <Header />
       
-      <main className="flex-1 bg-gray-50">
-        <div className="container mx-auto px-4 py-6">
-          {/* Welcome Card */}
-          <Card className="mb-6 border-uofa-green/20">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-uofa-green flex items-center gap-2">
-                <Info className="h-5 w-5" />
-                Plan Your Co-op Sequence
-              </CardTitle>
-              <CardDescription>
-                Use this tool to explore alternative work term sequences. Drag and drop terms to rearrange, 
-                add gap semesters if needed, and see real-time validation of constraints. 
-                Hover over terms to add a gap after them.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          
-          {/* Controls */}
-          <div className="flex flex-col md:flex-row gap-4 mb-6">
+      <main className="flex-1 bg-gray-50 overflow-auto">
+        <div className="container mx-auto px-3 py-3 max-w-[1600px]">
+          {/* Top Bar: Selectors + Options in one row */}
+          <div className="flex flex-wrap items-center gap-3 mb-3">
             <DisciplineSelector />
             <StartYearSelector />
+            
+            <div className="flex-1" />
+            
+            {selectedDiscipline && (
+              <>
+                {/* Stats inline */}
+                <div className="hidden lg:flex items-center gap-3 text-xs text-gray-600">
+                  <span>Study: <strong>{studyCount}</strong></span>
+                  <span>Work: <strong>{workCount}</strong></span>
+                  {gapCount > 0 && <span>Gaps: <strong>{gapCount}</strong></span>}
+                  <span className="text-gray-300">|</span>
+                  <span>Total: <strong>{placements.length}</strong></span>
+                </div>
+                
+                {/* Error/Warning badges */}
+                {(errorCount > 0 || warningCount > 0) && (
+                  <div className="flex gap-1.5">
+                    {errorCount > 0 && (
+                      <Badge variant="destructive" className="text-xs py-0 h-6">
+                        <AlertCircle className="h-3 w-3 mr-1" />
+                        {errorCount} error{errorCount !== 1 ? 's' : ''}
+                      </Badge>
+                    )}
+                    {warningCount > 0 && (
+                      <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 text-xs py-0 h-6">
+                        <AlertTriangle className="h-3 w-3 mr-1" />
+                        {warningCount}
+                      </Badge>
+                    )}
+                  </div>
+                )}
+                
+                {/* Auto-renumber toggle */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleAutoRenumber}
+                  className="h-7 text-xs gap-1.5"
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  Auto-renumber: {autoRenumber ? 'On' : 'Off'}
+                </Button>
+                
+                {/* Reset button */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={reset}
+                  disabled={!hasChanges}
+                  className="h-7 text-xs"
+                >
+                  <RotateCcw className="h-3 w-3 mr-1" />
+                  Reset
+                </Button>
+                
+                {hasChanges && (
+                  <span className="text-xs text-amber-600 font-medium">Unsaved</span>
+                )}
+              </>
+            )}
           </div>
           
           {/* Error State */}
           {error && (
-            <Card className="mb-6 border-destructive/50 bg-destructive/5">
-              <CardContent className="py-4 flex items-center gap-2 text-destructive">
-                <AlertTriangle className="h-5 w-5" />
-                <span>{error}</span>
-              </CardContent>
-            </Card>
+            <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded-md flex items-center gap-2 text-red-700 text-sm">
+              <AlertTriangle className="h-4 w-4" />
+              <span>{error}</span>
+            </div>
           )}
           
           {/* Loading State */}
           {isLoading && (
-            <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-uofa-green" />
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-uofa-green" />
             </div>
           )}
           
-          {/* Main Content */}
+          {/* Main Sequence Editor - Full width */}
           {!isLoading && (
-            <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-              {/* Sequence Editor - Takes 3 columns on xl screens */}
-              <div className="xl:col-span-3">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle className="text-lg">
-                          {selectedDiscipline 
-                            ? `${selectedDiscipline.discipline} Sequence`
-                            : 'Term Sequence'
-                          }
-                        </CardTitle>
-                        <CardDescription>
-                          Drag terms to swap positions. Hover to add gaps. Errors must be resolved before approval.
-                        </CardDescription>
-                      </div>
-                      {selectedDiscipline && (errorCount > 0 || warningCount > 0) && (
-                        <div className="flex gap-2">
-                          {errorCount > 0 && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 bg-destructive/10 text-destructive text-xs font-medium rounded">
-                              <AlertCircle className="h-3 w-3" />
-                              {errorCount} error{errorCount !== 1 ? 's' : ''}
-                            </span>
-                          )}
-                          {warningCount > 0 && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 bg-warning/10 text-warning-foreground text-xs font-medium rounded">
-                              <AlertTriangle className="h-3 w-3" />
-                              {warningCount} warning{warningCount !== 1 ? 's' : ''}
-                            </span>
-                          )}
-                        </div>
-                      )}
+            <>
+              <div className="bg-white rounded-lg border border-gray-200 shadow-sm mb-3">
+                {/* Sequence Header */}
+                <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+                  <div>
+                    <h2 className="font-semibold text-gray-900">
+                      {selectedDiscipline 
+                        ? `${selectedDiscipline.discipline} Sequence`
+                        : 'Select a Discipline'
+                      }
+                    </h2>
+                    <p className="text-xs text-gray-500">
+                      Drag terms to swap. Hover to add gaps. Errors must be resolved.
+                    </p>
+                  </div>
+                  
+                  {selectedDiscipline && (
+                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <span className="hidden md:inline">Tip: Drag terms to swap positions</span>
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <SequenceEditor />
-                  </CardContent>
-                </Card>
+                  )}
+                </div>
                 
-                {/* Course Details Tabs (below main editor on large screens) */}
-                {selectedDiscipline && (
-                  <Card className="mt-6">
-                    <Tabs defaultValue="constraints" className="w-full">
-                      <CardHeader className="pb-0">
-                        <TabsList className="grid w-full grid-cols-4">
-                          <TabsTrigger value="constraints" className="text-xs">
-                            <AlertCircle className="h-3 w-3 mr-1" />
-                            Constraints
-                            {(errorCount + warningCount) > 0 && (
-                              <span className="ml-1 text-[10px] bg-destructive/20 px-1 rounded">
-                                {errorCount + warningCount}
-                              </span>
-                            )}
-                          </TabsTrigger>
-                          <TabsTrigger value="courses" className="text-xs">
-                            <BookOpen className="h-3 w-3 mr-1" />
-                            Courses
-                            {conflictCount > 0 && (
-                              <span className="ml-1 text-[10px] bg-destructive/20 px-1 rounded">
-                                {conflictCount}
-                              </span>
-                            )}
-                          </TabsTrigger>
-                          <TabsTrigger value="prereqs" className="text-xs">
-                            <GitBranch className="h-3 w-3 mr-1" />
-                            Prerequisites
-                          </TabsTrigger>
-                          <TabsTrigger value="settings" className="text-xs">
-                            <Settings className="h-3 w-3 mr-1" />
-                            Options
-                          </TabsTrigger>
-                        </TabsList>
-                      </CardHeader>
-                      <CardContent className="pt-4">
-                        <TabsContent value="constraints" className="m-0">
-                          <ConstraintPanel />
-                        </TabsContent>
-                        <TabsContent value="courses" className="m-0">
-                          <CourseSchedulePanel />
-                        </TabsContent>
-                        <TabsContent value="prereqs" className="m-0">
-                          <PrerequisiteGraphPanel />
-                        </TabsContent>
-                        <TabsContent value="settings" className="m-0">
-                          <SettingsPanel />
-                        </TabsContent>
-                      </CardContent>
-                    </Tabs>
-                  </Card>
-                )}
+                {/* Sequence Grid */}
+                <div className="p-2">
+                  <SequenceEditor />
+                </div>
               </div>
               
-              {/* Sidebar - 1 column */}
-              <div className="xl:col-span-1 space-y-4">
-                <SettingsPanel />
-                
-                {/* Quick Info */}
-                {selectedDiscipline && (
-                  <Card className="bg-uofa-gold/10 border-uofa-gold/30">
-                    <CardContent className="py-4">
-                      <h4 className="font-medium text-sm mb-2">Key Constraints</h4>
-                      <ul className="text-xs text-gray-600 space-y-1">
-                        <li>• Max 12 months consecutive work</li>
-                        <li>• Final term must be Study 8</li>
-                        <li>• Graduate within 6 years</li>
-                        <li>• Study 4 before Work 2</li>
-                        <li>• Study 5 before Work 3</li>
-                        <li>• Study 6 before Work 5</li>
-                      </ul>
-                    </CardContent>
-                  </Card>
-                )}
-                
-                {/* Hover Tip */}
-                {selectedDiscipline && (
-                  <Card className="border-uofa-green/20">
-                    <CardContent className="py-4">
-                      <h4 className="font-medium text-sm mb-2 text-uofa-green">Tips</h4>
-                      <ul className="text-xs text-gray-600 space-y-1">
-                        <li>• Drag terms to swap positions</li>
-                        <li>• Hover over term to add a gap after it</li>
-                        <li>• Click X on gap to remove it</li>
-                        <li>• Terms auto-renumber by default</li>
-                        <li>• Waive warnings with advisor approval</li>
-                      </ul>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-            </div>
+              {/* Collapsible Details Panel */}
+              {selectedDiscipline && (
+                <Collapsible open={showDetails} onOpenChange={setShowDetails}>
+                  <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+                    {/* Collapsible Header with tabs */}
+                    <CollapsibleTrigger asChild>
+                      <button className="w-full px-4 py-2 flex items-center justify-between hover:bg-gray-50 transition-colors rounded-t-lg">
+                        <div className="flex items-center gap-4">
+                          <span className="font-medium text-sm text-gray-700">Details</span>
+                          <div className="flex gap-1">
+                            <Badge 
+                              variant={detailsTab === 'constraints' ? 'default' : 'outline'} 
+                              className="text-xs cursor-pointer"
+                              onClick={(e) => { e.stopPropagation(); setDetailsTab('constraints'); setShowDetails(true); }}
+                            >
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                              Constraints
+                              {(errorCount + warningCount) > 0 && (
+                                <span className="ml-1 bg-white/20 px-1 rounded">{errorCount + warningCount}</span>
+                              )}
+                            </Badge>
+                            <Badge 
+                              variant={detailsTab === 'courses' ? 'default' : 'outline'} 
+                              className="text-xs cursor-pointer"
+                              onClick={(e) => { e.stopPropagation(); setDetailsTab('courses'); setShowDetails(true); }}
+                            >
+                              <BookOpen className="h-3 w-3 mr-1" />
+                              Courses
+                              {conflictCount > 0 && (
+                                <span className="ml-1 bg-white/20 px-1 rounded">{conflictCount}</span>
+                              )}
+                            </Badge>
+                            <Badge 
+                              variant={detailsTab === 'prereqs' ? 'default' : 'outline'} 
+                              className="text-xs cursor-pointer"
+                              onClick={(e) => { e.stopPropagation(); setDetailsTab('prereqs'); setShowDetails(true); }}
+                            >
+                              <GitBranch className="h-3 w-3 mr-1" />
+                              Prerequisites
+                            </Badge>
+                          </div>
+                        </div>
+                        {showDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      </button>
+                    </CollapsibleTrigger>
+                    
+                    <CollapsibleContent>
+                      <div className="border-t border-gray-100 p-3 max-h-[200px] overflow-auto">
+                        {detailsTab === 'constraints' && <ConstraintPanel />}
+                        {detailsTab === 'courses' && <CourseSchedulePanel />}
+                        {detailsTab === 'prereqs' && <PrerequisiteGraphPanel />}
+                      </div>
+                    </CollapsibleContent>
+                  </div>
+                </Collapsible>
+              )}
+            </>
           )}
         </div>
       </main>
       
       <Footer />
-    </>
+    </div>
   );
 }

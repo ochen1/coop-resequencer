@@ -3,18 +3,14 @@
 export function Footer() {
   return (
     <footer className="bg-uofa-green text-white mt-auto">
-      <div className="container mx-auto px-4 py-6">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="text-sm text-white/80">
-            <p>
-              This tool is for planning purposes only. Always consult with your Co-op advisor before making changes to your sequence.
-            </p>
-          </div>
-          <div className="text-sm">
-            <p className="text-uofa-gold">
-              © {new Date().getFullYear()} Faculty of Engineering
-            </p>
-          </div>
+      <div className="container mx-auto px-3 py-2 max-w-[1600px]">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-2 text-xs">
+          <p className="text-white/70">
+            Planning purposes only. Consult your Co-op advisor before making changes.
+          </p>
+          <p className="text-uofa-gold">
+            © {new Date().getFullYear()} Faculty of Engineering
+          </p>
         </div>
       </div>
     </footer>
