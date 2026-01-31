@@ -5,12 +5,11 @@ import { Header } from '@/components/layout/Header';
 import { DisciplineSelector } from '@/components/common/DisciplineSelector';
 import { StartYearSelector } from '@/components/common/StartYearSelector';
 import { SequenceEditor } from '@/components/sequence/SequenceEditor';
-import { PrerequisiteGraphFlow } from '@/components/courses/PrerequisiteGraphFlow';
 import { CourseConflictsCompact } from '@/components/courses/CourseConflictsCompact';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, AlertTriangle, RotateCcw, Settings, GitBranch } from 'lucide-react';
+import { AlertCircle, AlertTriangle, RotateCcw } from 'lucide-react';
 
 export default function Home() {
   const { 
@@ -21,8 +20,6 @@ export default function Home() {
     setError, 
     selectedDiscipline,
     violations,
-    autoRenumber,
-    toggleAutoRenumber,
     reset,
     placements,
     defaultPlacements
@@ -83,36 +80,25 @@ export default function Home() {
                 <span>Total: <strong>{placements.length}</strong></span>
               </div>
               
-              {/* Error/Warning badges */}
-              {(errorCount > 0 || warningCount > 0) && (
-                <div className="flex gap-1">
-                  {errorCount > 0 && (
-                    <Badge variant="destructive" className="text-[10px] py-0 h-5">
-                      <AlertCircle className="h-2.5 w-2.5 mr-0.5" />
-                      {errorCount}
-                    </Badge>
-                  )}
-                  {warningCount > 0 && (
-                    <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 text-[10px] py-0 h-5">
-                      <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />
-                      {warningCount}
-                    </Badge>
-                  )}
-                </div>
-              )}
-              
-              {/* Auto-renumber toggle */}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={toggleAutoRenumber}
-                className="h-6 text-[10px] gap-1 px-2"
-              >
-                <Settings className="h-3 w-3" />
-                Auto#: {autoRenumber ? 'On' : 'Off'}
-              </Button>
-              
-              {/* Reset button */}
+               {/* Error/Warning badges */}
+               {(errorCount > 0 || warningCount > 0) && (
+                 <div className="flex gap-1">
+                   {errorCount > 0 && (
+                     <Badge variant="destructive" className="text-[10px] py-0 h-5">
+                       <AlertCircle className="h-2.5 w-2.5 mr-0.5" />
+                       {errorCount}
+                     </Badge>
+                   )}
+                   {warningCount > 0 && (
+                     <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 text-[10px] py-0 h-5">
+                       <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />
+                       {warningCount}
+                     </Badge>
+                   )}
+                 </div>
+               )}
+               
+               {/* Reset button */}
               <Button
                 variant="outline"
                 size="sm"
@@ -147,59 +133,44 @@ export default function Home() {
         </div>
       )}
       
-      {/* Main Content - Fill remaining height */}
-      {!isLoading && (
-        <div className="flex-1 overflow-hidden p-2">
-          <div className="h-full max-w-[1800px] mx-auto grid grid-cols-1 xl:grid-cols-4 gap-2">
-            {/* Sequence Editor - 3 columns, full height */}
-            <div className="xl:col-span-3 h-full flex flex-col min-h-0">
-              <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0">
-                {/* Sequence Header */}
-                <div className="flex-shrink-0 px-3 py-1.5 border-b border-gray-100 flex items-center justify-between">
-                  <div>
-                    <h2 className="font-semibold text-sm text-gray-900">
-                      {selectedDiscipline 
-                        ? selectedDiscipline.discipline
-                        : 'Select a Discipline'
-                      }
-                    </h2>
-                    <p className="text-[10px] text-gray-500">
-                      Drag to swap • Hover for gap
-                    </p>
-                  </div>
-                </div>
-                
-                {/* Sequence Grid - scrollable if needed */}
-                <div className="flex-1 overflow-auto p-2 min-h-0">
-                  <SequenceEditor />
-                </div>
-                
-                {/* Course Conflicts Row */}
-                {selectedDiscipline && (
-                  <div className="flex-shrink-0 border-t border-gray-100 px-2 py-1.5">
-                    <CourseConflictsCompact />
-                  </div>
-                )}
-              </div>
-            </div>
-            
-            {/* Prerequisite Graph - 1 column, full height */}
-            {selectedDiscipline && (
-              <div className="xl:col-span-1 h-full min-h-0">
-                <div className="bg-white rounded-lg border border-gray-200 shadow-sm h-full flex flex-col min-h-0">
-                  <div className="flex-shrink-0 px-2 py-1.5 border-b border-gray-100 flex items-center gap-1.5">
-                    <GitBranch className="h-3.5 w-3.5 text-uofa-green" />
-                    <h3 className="font-semibold text-xs text-gray-900">Prerequisites</h3>
-                  </div>
-                  <div className="flex-1 min-h-0">
-                    <PrerequisiteGraphFlow />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+       {/* Main Content - Fill remaining height */}
+       {!isLoading && (
+         <div className="flex-1 overflow-hidden p-2">
+           <div className="h-full max-w-[1800px] mx-auto">
+             {/* Sequence Editor - full width, full height */}
+             <div className="h-full flex flex-col min-h-0">
+               <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0">
+                 {/* Sequence Header */}
+                 <div className="flex-shrink-0 px-3 py-1.5 border-b border-gray-100 flex items-center justify-between">
+                   <div>
+                     <h2 className="font-semibold text-sm text-gray-900">
+                       {selectedDiscipline 
+                         ? selectedDiscipline.discipline
+                         : 'Select a Discipline'
+                       }
+                     </h2>
+                     <p className="text-[10px] text-gray-500">
+                       Drag to swap • Hover for gap
+                     </p>
+                   </div>
+                 </div>
+                 
+                 {/* Sequence Grid - scrollable if needed */}
+                 <div className="flex-1 overflow-auto p-2 min-h-0">
+                   <SequenceEditor />
+                 </div>
+                 
+                 {/* Course Conflicts Row */}
+                 {selectedDiscipline && (
+                   <div className="flex-shrink-0 border-t border-gray-100 px-2 py-1.5">
+                     <CourseConflictsCompact />
+                   </div>
+                 )}
+               </div>
+             </div>
+           </div>
+         </div>
+       )}
       
       {/* Minimal Footer */}
       <div className="flex-shrink-0 bg-uofa-green text-white/70 text-[10px] px-3 py-1 text-center">

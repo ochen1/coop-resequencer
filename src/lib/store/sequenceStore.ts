@@ -63,7 +63,6 @@ interface SequenceStore {
   prerequisiteGraph: PrerequisiteGraph | null;
   
   // Settings
-  autoRenumber: boolean;
   showGaps: boolean;
   
   // Actions
@@ -82,7 +81,6 @@ interface SequenceStore {
   // New actions
   addGap: (afterTermId: string, reason?: string) => void;
   removeGap: (gapTermId: string) => void;
-  toggleAutoRenumber: () => void;
   setCourseData: (coursesByTerm: Map<number, Course[]>, allCourses: Map<string, Course>) => void;
   refreshSchedules: () => void;
 }
@@ -164,7 +162,6 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
   prerequisiteGraph: null,
   
   // Settings
-  autoRenumber: true,
   showGaps: true,
   
   // Actions
@@ -342,7 +339,7 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
   setStartYear: (year) => set({ startYear: year }),
   
   moveTerm: (termId, toSemester) => {
-    const { placements, waivedConstraints, autoRenumber, coursesByTerm } = get();
+    const { placements, waivedConstraints, coursesByTerm } = get();
     
     let newPlacements = placements.map(p => {
       if (p.id === termId) {
@@ -352,10 +349,8 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
       return p;
     });
     
-    // Auto-renumber if enabled
-    if (autoRenumber) {
-      newPlacements = autoRenumberTerms(newPlacements);
-    }
+    // Always auto-renumber
+    newPlacements = autoRenumberTerms(newPlacements);
     
     const violations = validateSequence(newPlacements, { 
       skipCourseValidation: coursesByTerm.size === 0,
@@ -368,7 +363,7 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
   },
   
   swapTerms: (termIdA, termIdB) => {
-    const { placements, waivedConstraints, autoRenumber, coursesByTerm } = get();
+    const { placements, waivedConstraints, coursesByTerm } = get();
     
     const placementA = placements.find(p => p.id === termIdA);
     const placementB = placements.find(p => p.id === termIdB);
@@ -387,10 +382,8 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
       return p;
     });
     
-    // Auto-renumber if enabled
-    if (autoRenumber) {
-      newPlacements = autoRenumberTerms(newPlacements);
-    }
+    // Always auto-renumber
+    newPlacements = autoRenumberTerms(newPlacements);
     
     const violations = validateSequence(newPlacements, { 
       skipCourseValidation: coursesByTerm.size === 0,
@@ -432,24 +425,6 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
     
     set({ placements: newPlacements, violations });
     get().refreshSchedules();
-  },
-  
-  toggleAutoRenumber: () => {
-    const { autoRenumber, placements, waivedConstraints, coursesByTerm } = get();
-    const newAutoRenumber = !autoRenumber;
-    
-    let newPlacements = placements;
-    if (newAutoRenumber) {
-      newPlacements = autoRenumberTerms(placements);
-    }
-    
-    const violations = validateSequence(newPlacements, { 
-      skipCourseValidation: coursesByTerm.size === 0,
-      coursesByTerm,
-      waivedConstraints 
-    });
-    
-    set({ autoRenumber: newAutoRenumber, placements: newPlacements, violations });
   },
   
   setCourseData: (coursesByTerm, allCourses) => {
