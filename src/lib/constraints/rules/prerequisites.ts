@@ -1,4 +1,5 @@
 import { TermPlacement, Course, ConstraintViolation, isSemesterBefore, formatTerm, formatSemester } from '@/lib/types';
+import { normalizeCourseId } from '@/lib/scraper';
 
 /**
  * Find which study term a course belongs to
@@ -8,8 +9,9 @@ function findCourseTermPlacement(
   coursesByTerm: Map<number, Course[]>,
   placements: TermPlacement[]
 ): TermPlacement | null {
+  const normalizedId = normalizeCourseId(courseId);
   for (const [termNumber, courses] of coursesByTerm) {
-    if (courses.some(c => c.id === courseId)) {
+    if (courses.some(c => c.id === normalizedId)) {
       return placements.find(p => p.term.type === 'study' && p.term.number === termNumber) || null;
     }
   }

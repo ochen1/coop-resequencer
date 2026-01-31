@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { BookOpen, AlertCircle, CheckCircle2, XCircle, RefreshCw, Loader2, ChevronDown } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { BookOpen, AlertCircle, CheckCircle2, XCircle, RefreshCw, Loader2, ChevronDown, ExternalLink, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
 import { Course, Prerequisite, Corequisite, Semester, CourseConflict } from '@/lib/types';
+import { buildCourseUrl } from '@/lib/scraper';
 
 export function CourseConflictsCompact() {
   const { 
@@ -21,6 +22,24 @@ export function CourseConflictsCompact() {
   } = useSequenceStore();
   
   const [hoveredCourseId, setHoveredCourseId] = useState<string | null>(null);
+  const [stickyTooltipCourseId, setStickyTooltipCourseId] = useState<string | null>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  
+  // Close sticky tooltip when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (tooltipRef.current && !tooltipRef.current.contains(event.target as Node)) {
+        setStickyTooltipCourseId(null);
+      }
+    }
+    
+    if (stickyTooltipCourseId) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [stickyTooltipCourseId]);
   
   // Helper to get full semester label (e.g., "Fall 2023")
   const getSemesterLabel = (year: number, season: string) => {
@@ -168,36 +187,71 @@ export function CourseConflictsCompact() {
                 S{schedule.termNumber}
               </div>
               <div className="space-y-1">
-                {schedule.requiredCourses.map(course => {
-                      const isHovered = hoveredCourseId === course.id;
-                      const hasPrereqs = course.prerequisites && course.prerequisites.length > 0;
-                      const hasCoreqs = course.corequisites && course.corequisites.length > 0;
-                      const hasAnyReqs = hasPrereqs || hasCoreqs;
-                      const courseConflictsList = getCourseConflicts(course.id, schedule);
-                      const hasConflict = courseConflictsList.length > 0;
-                      
-                      return (
-                        <div
-                          key={course.id}
-                          className="relative group"
-                          onMouseEnter={() => setHoveredCourseId(course.id)}
-                          onMouseLeave={() => setHoveredCourseId(null)}
-                        >
-                          <div 
-                            className={`text-xs px-2 py-1 rounded border whitespace-nowrap cursor-help transition-colors ${
-                              hasConflict 
-                                ? 'bg-red-50 text-red-700 border-red-300 hover:border-red-500 hover:bg-red-100' 
-                                : 'bg-white text-gray-700 border-gray-300 hover:border-uofa-green hover:bg-green-50'
-                            }`}
-                          >
-                            {hasConflict && <XCircle className="h-3 w-3 inline mr-1 -mt-0.5" />}
-                            {course.id}
-                          </div>
-                          
-                          {/* Tooltip on hover - show conflicts if any */}
-                          {isHovered && (hasAnyReqs || hasConflict) && (
-                            <div className="absolute bottom-full left-0 mb-2 w-72 bg-gray-900 text-white text-xs rounded-lg shadow-xl p-3 z-50">
-                              {/* Prerequisites Section */}
+                 {schedule.requiredCourses.map(course => {
+                       const isHovered = hoveredCourseId === course.id;
+                       const isSticky = stickyTooltipCourseId === course.id;
+                       const shouldShowTooltip = isHovered || isSticky;
+                       const hasPrereqs = course.prerequisites && course.prerequisites.length > 0;
+                       const hasCoreqs = course.corequisites && course.corequisites.length > 0;
+                       const hasAnyReqs = hasPrereqs || hasCoreqs;
+                       const courseConflictsList = getCourseConflicts(course.id, schedule);
+                       const hasConflict = courseConflictsList.length > 0;
+                       
+                       return (
+                         <div
+                           key={course.id}
+                           className="relative group"
+                           onMouseEnter={() => !isSticky && setHoveredCourseId(course.id)}
+                           onMouseLeave={() => !isSticky && setHoveredCourseId(null)}
+                         >
+                           <div 
+                             className={`text-xs px-2 py-1 rounded border whitespace-nowrap transition-colors ${
+                               isSticky
+                                 ? 'cursor-pointer bg-uofa-gold/20 border-uofa-gold text-gray-900 font-semibold'
+                                 : hasConflict 
+                                   ? 'bg-red-50 text-red-700 border-red-300 hover:border-red-500 hover:bg-red-100 cursor-help' 
+                                   : 'bg-white text-gray-700 border-gray-300 hover:border-uofa-green hover:bg-green-50 cursor-help'
+                             }`}
+                             onClick={() => {
+                               if (stickyTooltipCourseId === course.id) {
+                                 setStickyTooltipCourseId(null);
+                               } else {
+                                 setStickyTooltipCourseId(course.id);
+                               }
+                             }}
+                           >
+                             {hasConflict && <XCircle className="h-3 w-3 inline mr-1 -mt-0.5" />}
+                             {course.id}
+                           </div>
+                           
+                           {/* Tooltip on hover or sticky - show conflicts if any */}
+                            {shouldShowTooltip && (hasAnyReqs || hasConflict) && (
+                              <div 
+                                ref={isSticky ? tooltipRef : null}
+                                className="absolute bottom-full left-0 mb-2 w-72 bg-gray-900 text-white text-xs rounded-lg shadow-xl p-3 z-50"
+                              >
+                                {/* Course header with link and close button */}
+                                <div className="mb-3 pb-2 border-b border-gray-700 flex items-start justify-between">
+                                  <a
+                                    href={buildCourseUrl(course.id)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-1.5 text-uofa-gold hover:text-uofa-gold/80 transition-colors font-semibold"
+                                  >
+                                    {course.id}
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                  {isSticky && (
+                                    <button
+                                      onClick={() => setStickyTooltipCourseId(null)}
+                                      className="text-gray-400 hover:text-white transition-colors flex-shrink-0 -mt-0.5"
+                                      title="Close tooltip"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                               {/* Prerequisites Section */}
                               {hasPrereqs && (
                                 <div className="mb-3">
                                   <div className="font-semibold text-gray-300 uppercase tracking-wide text-[10px] mb-2">
@@ -392,14 +446,37 @@ export function CourseConflictsCompact() {
                             </div>
                           )}
                           
-                          {/* Tooltip for no requirements and no conflicts */}
-                          {isHovered && !hasAnyReqs && !hasConflict && (
-                            <div className="absolute bottom-full left-0 mb-2 w-48 bg-gray-900 text-white text-xs rounded-lg shadow-xl p-2.5 z-50">
-                              <div className="text-gray-300">No prerequisites or corequisites</div>
-                              {/* Tooltip arrow */}
-                              <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45 -mt-1"></div>
-                            </div>
-                          )}
+                           {/* Tooltip for no requirements and no conflicts */}
+                           {shouldShowTooltip && !hasAnyReqs && !hasConflict && (
+                             <div 
+                               ref={isSticky ? tooltipRef : null}
+                               className="absolute bottom-full left-0 mb-2 w-56 bg-gray-900 text-white text-xs rounded-lg shadow-xl p-2.5 z-50"
+                             >
+                               <div className="flex items-center justify-between gap-2">
+                                 <div className="text-gray-300">No prerequisites or corequisites</div>
+                                 {isSticky && (
+                                   <button
+                                     onClick={() => setStickyTooltipCourseId(null)}
+                                     className="text-gray-400 hover:text-white transition-colors flex-shrink-0"
+                                     title="Close tooltip"
+                                   >
+                                     <X className="h-3.5 w-3.5" />
+                                   </button>
+                                 )}
+                               </div>
+                               <a
+                                 href={buildCourseUrl(course.id)}
+                                 target="_blank"
+                                 rel="noopener noreferrer"
+                                 className="flex items-center gap-1.5 text-uofa-gold hover:text-uofa-gold/80 transition-colors text-[11px] mt-2"
+                               >
+                                 View in course catalog
+                                 <ExternalLink className="h-3 w-3" />
+                               </a>
+                               {/* Tooltip arrow */}
+                               <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45 -mt-1"></div>
+                             </div>
+                           )}
                         </div>
                       );
                     })}

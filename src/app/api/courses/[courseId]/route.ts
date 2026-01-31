@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readCache, writeCache } from '@/lib/cache/fileCache';
-import { fetchCourse } from '@/lib/scraper';
+import { fetchCourse, normalizeCourseId } from '@/lib/scraper';
 import { Course } from '@/lib/types';
 
 export async function GET(
@@ -9,8 +9,8 @@ export async function GET(
 ) {
   const { courseId } = await params;
   
-  // Normalize course ID (e.g., "ECE-302" or "ECE302" -> "ECE-302")
-  const normalizedId = courseId.toUpperCase().replace(/([A-Z]+)(\d)/, '$1-$2');
+  // Normalize course ID to canonical format (e.g., "CIV E 330" -> "CIVE-330")
+  const normalizedId = normalizeCourseId(courseId);
   
   try {
     // Check cache first

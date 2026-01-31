@@ -1,6 +1,6 @@
 'use client';
 
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap, ExternalLink } from 'lucide-react';
 
 export function Header() {
   return (
@@ -18,24 +18,26 @@ export function Header() {
               </p>
             </div>
           </div>
-          <div className="hidden md:flex items-center gap-3 text-xs">
-            <a 
-              href="https://www.coop.engineering.ualberta.ca" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="text-uofa-gold hover:text-white transition-colors"
-            >
-              Co-op Office
-            </a>
-            <a 
-              href="https://calendar.ualberta.ca" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="text-uofa-gold hover:text-white transition-colors"
-            >
-              Calendar
-            </a>
-          </div>
+           <div className="hidden md:flex items-center gap-3 text-xs">
+             <a 
+               href="https://www.coop.engineering.ualberta.ca" 
+               target="_blank" 
+               rel="noopener noreferrer"
+               className="text-uofa-gold hover:text-white transition-colors flex items-center gap-1"
+             >
+               Co-op Office
+               <ExternalLink className="h-3.5 w-3.5" />
+             </a>
+             <a 
+               href="https://calendar.ualberta.ca" 
+               target="_blank" 
+               rel="noopener noreferrer"
+               className="text-uofa-gold hover:text-white transition-colors flex items-center gap-1"
+             >
+               Calendar
+               <ExternalLink className="h-3.5 w-3.5" />
+             </a>
+           </div>
         </div>
       </div>
     </header>

@@ -9,7 +9,7 @@ import { CourseConflictsCompact } from '@/components/courses/CourseConflictsComp
 import { useSequenceStore } from '@/lib/store/sequenceStore';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, RotateCcw, ExternalLink } from 'lucide-react';
 
 export default function Home() {
   const { 
@@ -19,6 +19,7 @@ export default function Home() {
     error, 
     setError, 
     selectedDiscipline,
+    calendarUrl,
     violations,
     reset,
     placements,
@@ -141,19 +142,32 @@ export default function Home() {
              <div className="flex-1 flex flex-col min-h-0">
                <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0">
                  {/* Sequence Header */}
-                 <div className="flex-shrink-0 px-4 py-2 border-b border-gray-100 flex items-center justify-between">
-                   <div>
-                     <h2 className="font-semibold text-base text-gray-900">
-                       {selectedDiscipline 
-                         ? selectedDiscipline.discipline
-                         : 'Select a Discipline'
-                       }
-                     </h2>
-                     <p className="text-xs text-gray-500 mt-0.5">
-                       Drag to swap • Hover for gap options
-                     </p>
-                   </div>
-                 </div>
+                  <div className="flex-shrink-0 px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="font-semibold text-base text-gray-900">
+                          {selectedDiscipline 
+                            ? selectedDiscipline.discipline
+                            : 'Select a Discipline'
+                          }
+                        </h2>
+                        {calendarUrl && (
+                          <a
+                            href={calendarUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-gray-400 hover:text-uofa-green transition-colors"
+                            title="Open calendar page"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        )}
+                      </div>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Drag to swap • Hover for gap options
+                      </p>
+                    </div>
+                  </div>
                  
                  {/* Sequence Grid - scrollable if needed */}
                  <div className="flex-1 overflow-auto p-4 min-h-0">

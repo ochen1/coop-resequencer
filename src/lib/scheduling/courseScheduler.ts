@@ -10,6 +10,7 @@ import {
   isSemesterBefore,
   isStudyTerm,
 } from '@/lib/types';
+import { normalizeCourseId } from '@/lib/scraper';
 
 /**
  * Build a prerequisite graph for a set of courses
@@ -55,7 +56,8 @@ export function buildPrerequisiteGraph(
   // Second pass: build dependent relationships and calculate depths
   for (const [courseId, node] of nodes) {
     for (const prereqId of node.prerequisites) {
-      const prereqNode = nodes.get(prereqId);
+      const normalizedPrereqId = normalizeCourseId(prereqId);
+      const prereqNode = nodes.get(normalizedPrereqId);
       if (prereqNode) {
         prereqNode.dependents.push(courseId);
       }
@@ -75,7 +77,8 @@ export function buildPrerequisiteGraph(
     if (node.status === 'scheduled' && node.semester) {
       // Check if any prerequisite is scheduled at or after this course
       for (const prereqId of node.prerequisites) {
-        const prereqNode = nodes.get(prereqId);
+        const normalizedPrereqId = normalizeCourseId(prereqId);
+        const prereqNode = nodes.get(normalizedPrereqId);
         if (prereqNode) {
           if (prereqNode.status === 'missing') {
             // Prereq is missing - this is a conflict
@@ -130,9 +133,10 @@ function calculateDepth(
   
   let maxPrereqDepth = 0;
   for (const prereqId of node.prerequisites) {
-    const prereqNode = nodes.get(prereqId);
+    const normalizedPrereqId = normalizeCourseId(prereqId);
+    const prereqNode = nodes.get(normalizedPrereqId);
     if (prereqNode) {
-      const depth = calculateDepth(prereqId, nodes, visited);
+      const depth = calculateDepth(normalizedPrereqId, nodes, visited);
       maxPrereqDepth = Math.max(maxPrereqDepth, depth + 1);
     }
   }
@@ -162,7 +166,8 @@ export function getPrerequisiteChain(
   const chains: string[][] = [];
   
   for (const prereqId of node.prerequisites) {
-    const prereqChains = getPrerequisiteChain(prereqId, graph, visited);
+    const normalizedPrereqId = normalizeCourseId(prereqId);
+    const prereqChains = getPrerequisiteChain(normalizedPrereqId, graph, visited);
     for (const chain of prereqChains) {
       chains.push([...chain, courseId]);
     }
@@ -235,8 +240,9 @@ function findCourseInPlacements(
   coursesByTerm: Map<number, Course[]>,
   placements: TermPlacement[]
 ): { semester: Semester; placementId: string; course: Course | null } | null {
+  const normalizedId = normalizeCourseId(courseId);
   for (const [termNumber, courses] of coursesByTerm) {
-    const course = courses.find(c => c.id === courseId);
+    const course = courses.find(c => c.id === normalizedId);
     if (course) {
       const placement = placements.find(p => isStudyTerm(p.term) && p.term.number === termNumber);
       if (placement) {

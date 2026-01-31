@@ -18,6 +18,7 @@ import {
   isWorkTerm,
   compareSemesters
 } from '@/lib/types';
+import { normalizeCourseId } from '@/lib/scraper';
 import { validateSequence, autoRenumberTerms, addGapSemester, removeGapSemester } from '@/lib/constraints';
 import { generateCourseSchedules, buildPrerequisiteGraph, getConflictedCourses } from '@/lib/scheduling/courseScheduler';
 import qualifyingYearData from '@/data/qualifying_year.json';
@@ -66,6 +67,7 @@ interface SequenceStore {
   disciplines: DisciplineSequence[];
   selectedDiscipline: DisciplineSequence | null;
   programId: string | null;
+  calendarUrl: string | null;
   startYear: number;
   placements: TermPlacement[];
   defaultPlacements: TermPlacement[];
@@ -165,6 +167,7 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
   disciplines: [],
   selectedDiscipline: null,
   programId: null,
+  calendarUrl: null,
   startYear: new Date().getFullYear(),
   placements: [],
   defaultPlacements: [],
@@ -195,6 +198,7 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
     set({
       selectedDiscipline: discipline,
       programId,
+      calendarUrl: null,
       placements,
       defaultPlacements: placements.map(p => ({ ...p })),
       violations,
@@ -277,13 +281,15 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
             if (programCourse.courseId && 
                 programCourse.courseId !== 'ELECTIVE' && 
                 !programCourse.courseId.includes('Elective')) {
-              courseIdsToFetch.push(programCourse.courseId);
+              // Normalize course ID for consistent lookups
+              const normalizedId = normalizeCourseId(programCourse.courseId);
+              courseIdsToFetch.push(normalizedId);
               
-              // Create placeholder course
+              // Create placeholder course with normalized ID
               termCourses.push({
-                id: programCourse.courseId,
-                department: programCourse.courseId.split('-')[0] || '',
-                number: programCourse.courseId.split('-')[1] || '',
+                id: normalizedId,
+                department: normalizedId.split('-')[0] || '',
+                number: normalizedId.split('-')[1] || '',
                 name: programCourse.name || programCourse.courseId,
                 units: 3,
                 description: '',
@@ -338,11 +344,12 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
         coursesByTerm.set(termNumber, updatedCourses);
       }
       
-      set({ 
-        coursesByTerm, 
-        allCourses,
-        isLoadingCourses: false 
-      });
+       set({ 
+         coursesByTerm, 
+         allCourses,
+         calendarUrl: program.calendarUrl || null,
+         isLoadingCourses: false 
+       });
       
       // Refresh schedules with new data
       get().refreshSchedules();

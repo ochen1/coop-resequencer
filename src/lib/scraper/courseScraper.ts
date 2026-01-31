@@ -4,15 +4,78 @@ import { Course, Prerequisite, Corequisite, Season } from '@/lib/types';
 const COURSE_BASE_URL = 'https://apps.ualberta.ca/catalogue/course';
 
 /**
- * Parse course ID into department and number
- * @param courseId - Course ID like "ECE-302", "ECE 302", "CIV-E-330", or "E E 240"
+ * Known multi-part departments in the UofA catalog
+ * Maps normalized department code to URL-format department code
+ * e.g., "ENPH" → "en_ph" for URLs like /catalogue/course/en_ph/131
+ */
+const MULTI_PART_DEPARTMENTS: Record<string, string> = {
+  'ENPH': 'en_ph',    // Engineering Physics
+  'CIVE': 'civ_e',    // Civil Engineering
+  'CHE': 'ch_e',      // Chemical Engineering
+  'EE': 'e_e',        // Electrical Engineering (legacy)
+  'MECE': 'mec_e',    // Mechanical Engineering
+  'MINE': 'min_e',    // Mining Engineering
+  'PETE': 'pet_e',    // Petroleum Engineering
+  'MATE': 'mat_e',    // Materials Engineering
+};
+
+/**
+ * Normalize a course ID to canonical format: DEPT-NUM
+ * Examples:
+ *   "EN PH 131" → "ENPH-131"
+ *   "CIV E 330" → "CIVE-330"
+ *   "E E 240" → "EE-240"
+ *   "ECE 302" → "ECE-302"
+ *   "ECE-302" → "ECE-302"
  * 
- * Handles multi-part departments (e.g., "CIV-E", "E E") by joining with underscore
- * for the catalog URL format: https://apps.ualberta.ca/catalogue/course/civ_e/330
+ * This is the format used for course IDs throughout the application.
+ */
+export function normalizeCourseId(courseId: string): string {
+  // Replace all separators (hyphens, spaces, underscores) with spaces, then split
+  const normalized = courseId.replace(/[-_\s]+/g, ' ').trim().toUpperCase();
+  const parts = normalized.split(' ');
+  
+  // Find the first part that starts with a digit - that's the course number
+  const numIndex = parts.findIndex(p => /^\d/.test(p));
+  
+  if (numIndex > 0) {
+    // Join all department parts (no separator) and add hyphen before number
+    const dept = parts.slice(0, numIndex).join('');
+    const num = parts[numIndex];
+    return `${dept}-${num}`;
+  }
+  
+  // Fallback: Try to split by number boundary (handles "ECE302" without separator)
+  const match = normalized.match(/^([A-Z]+)\s*(\d+.*)$/);
+  if (match) {
+    return `${match[1]}-${match[2]}`;
+  }
+  
+  // Return as-is if we can't parse it
+  return courseId.toUpperCase().replace(/\s+/g, '-');
+}
+
+/**
+ * Convert a normalized department code to URL format
+ * Uses known multi-part department mappings, otherwise returns lowercase
+ */
+function deptToUrlFormat(dept: string): string {
+  const upper = dept.toUpperCase();
+  if (MULTI_PART_DEPARTMENTS[upper]) {
+    return MULTI_PART_DEPARTMENTS[upper];
+  }
+  return dept.toLowerCase();
+}
+
+/**
+ * Parse course ID into department and number for URL construction
+ * @param courseId - Course ID in any format
+ * 
+ * Returns dept with underscores for multi-part departments (for URL like civ_e, e_e)
  */
 export function parseCourseId(courseId: string): { dept: string; num: string } {
   // Normalize separators to spaces
-  const normalized = courseId.replace(/[-\s]+/g, ' ').trim();
+  const normalized = courseId.replace(/[-_\s]+/g, ' ').trim();
   const parts = normalized.split(' ');
   
   // Find the first part that starts with a digit - that's the course number
@@ -20,18 +83,25 @@ export function parseCourseId(courseId: string): { dept: string; num: string } {
   const numIndex = parts.findIndex(p => /^\d/.test(p));
   
   if (numIndex > 0) {
-    // Join department parts with underscore (for URL like civ_e, e_e)
-    const dept = parts.slice(0, numIndex).join('_').toLowerCase();
-    const num = parts[numIndex];
-    return { dept, num };
+    // Check if we have a multi-part department from the original input
+    if (numIndex > 1) {
+      // Multiple letter parts before number - join with underscore for URL
+      const dept = parts.slice(0, numIndex).join('_').toLowerCase();
+      const num = parts[numIndex];
+      return { dept, num };
+    } else {
+      // Single part - use lookup to check if it's a known multi-part dept
+      const deptPart = parts[0].toUpperCase();
+      const num = parts[numIndex];
+      return { dept: deptToUrlFormat(deptPart), num };
+    }
   }
   
-  // Fallback: Try to split by number boundary (handles "ECE302" without separator)
-  const match = normalized.match(/^([A-Za-z_\s]+?)\s*(\d+.*)$/);
+  // Fallback: Try to split by number boundary (handles "ECE302" or "ENPH131")
+  const match = normalized.match(/^([A-Za-z]+)\s*(\d+.*)$/);
   if (match) {
-    // Convert any spaces in dept to underscores
-    const dept = match[1].trim().replace(/\s+/g, '_').toLowerCase();
-    return { dept, num: match[2] };
+    const deptPart = match[1].toUpperCase();
+    return { dept: deptToUrlFormat(deptPart), num: match[2] };
   }
   
   throw new Error(`Invalid course ID format: ${courseId}`);
@@ -111,7 +181,7 @@ function parseRequirementGroups(text: string): Prerequisite[] {
  * Handles patterns like "PHYS 130 or 144" → ['PHYS-130', 'PHYS-144']
  * where "144" inherits the PHYS department from context
  * 
- * Multi-part departments like "CIV E 250" → "CIV-E-250" (preserves structure with hyphens)
+ * Multi-part departments like "CIV E 250" → "CIVE-250" (normalized format)
  */
 function extractCourseIdsWithInheritance(text: string): string[] {
   const courses: string[] = [];
@@ -127,12 +197,12 @@ function extractCourseIdsWithInheritance(text: string): string[] {
   
   let match;
   while ((match = pattern.exec(text)) !== null) {
-    // Preserve multi-part department structure by replacing spaces with hyphens
-    let dept = match[1] ? match[1].replace(/\s+/g, '-').toUpperCase() : null;
+    // Keep department as-is (with spaces) for now, we'll normalize at the end
+    let dept = match[1] ? match[1].toUpperCase() : null;
     const num = match[2].toUpperCase();
     
     // Skip if the "department" is actually a common word like "or", "and"
-    if (dept && ignoredWords.has(dept.toLowerCase())) {
+    if (dept && ignoredWords.has(dept.toLowerCase().replace(/\s+/g, ''))) {
       dept = null;
     }
     
@@ -142,7 +212,9 @@ function extractCourseIdsWithInheritance(text: string): string[] {
     }
     
     if (dept) {
-      courses.push(`${dept}-${num}`);
+      // Use normalizeCourseId to get consistent format (e.g., "EN PH 131" → "ENPH-131")
+      const courseId = normalizeCourseId(`${dept} ${num}`);
+      courses.push(courseId);
       lastDept = dept;
     }
   }
@@ -230,12 +302,12 @@ export function parseCourseHtml(html: string, courseId: string): Course {
   const termHistory = parseTermHistory(html);
   const offeredTerms = inferTermAvailability(termHistory);
   
-  // Parse course ID parts
+  // Parse course ID parts (for URL construction)
   const { dept, num } = parseCourseId(courseId);
   
   return {
-    id: courseId.toUpperCase().replace(/\s+/g, '-'),
-    department: dept.toUpperCase(),
+    id: normalizeCourseId(courseId),
+    department: dept.toUpperCase().replace(/_/g, ''),  // Remove underscores for display
     number: num,
     name,
     units,
