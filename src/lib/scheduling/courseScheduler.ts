@@ -70,7 +70,30 @@ export function buildPrerequisiteGraph(
     }
   }
   
-  // Third pass: identify leaves (after dependents are set)
+  // Third pass: check for conflicts based on semester ordering
+  for (const [courseId, node] of nodes) {
+    if (node.status === 'scheduled' && node.semester) {
+      // Check if any prerequisite is scheduled at or after this course
+      for (const prereqId of node.prerequisites) {
+        const prereqNode = nodes.get(prereqId);
+        if (prereqNode) {
+          if (prereqNode.status === 'missing') {
+            // Prereq is missing - this is a conflict
+            node.status = 'conflict';
+            break;
+          } else if (prereqNode.semester) {
+            // Check if prereq is scheduled before this course
+            if (!isSemesterBefore(prereqNode.semester, node.semester)) {
+              node.status = 'conflict';
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  // Fourth pass: identify leaves (after dependents are set)
   for (const [courseId, node] of nodes) {
     if (node.dependents.length === 0) {
       leaves.push(courseId);
