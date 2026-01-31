@@ -29,7 +29,7 @@ export function Header() {
                <ExternalLink className="h-3.5 w-3.5" />
              </a>
              <a 
-               href="https://calendar.ualberta.ca" 
+               href="https://calendar.ualberta.ca/preview_entity.php?catoid=56&ent_oid=7248&returnto=17526" 
                target="_blank" 
                rel="noopener noreferrer"
                className="text-uofa-gold hover:text-white transition-colors flex items-center gap-1"
