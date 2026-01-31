@@ -283,7 +283,9 @@ export function generateCourseSchedules(
     let allPrereqsMet = true;
     
     for (const programCourse of termCourses) {
-      const course = allCourses.get(programCourse.id);
+      // Normalize course ID for lookup
+      const normalizedId = normalizeCourseId(programCourse.id);
+      const course = allCourses.get(normalizedId);
       
       if (!course) {
         // Course data not loaded yet
@@ -313,7 +315,15 @@ export function generateCourseSchedules(
       const prereqCheck = checkPrerequisitesMet(course, placement.semester, coursesByTerm, placements);
       if (!prereqCheck.met) {
         allPrereqsMet = false;
-        conflicts.push(...prereqCheck.conflicts);
+        // Fix courseId in conflicts to be the dependent course, not the prerequisite
+        for (const conflict of prereqCheck.conflicts) {
+          conflicts.push({
+            ...conflict,
+            courseId: course.id,  // Use the dependent course ID
+            courseName: course.name,
+            details: `Prerequisite ${conflict.courseId}: ${conflict.details}`
+          });
+        }
         
         for (const missing of prereqCheck.missing) {
           conflicts.push({

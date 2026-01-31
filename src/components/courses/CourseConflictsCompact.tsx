@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
 import { Course, Prerequisite, Corequisite, Semester, CourseConflict } from '@/lib/types';
-import { buildCourseUrl } from '@/lib/scraper';
+import { buildCourseUrl, normalizeCourseId } from '@/lib/scraper';
 
 export function CourseConflictsCompact() {
   const { 
@@ -51,8 +51,9 @@ export function CourseConflictsCompact() {
   
   // Helper to find which semester a prerequisite/corequisite course is scheduled
   const findCourseSemester = (courseId: string): { semester: string; termNumber: number } | null => {
+    const normalizedId = normalizeCourseId(courseId);
     for (const schedule of courseSchedules) {
-      const foundCourse = schedule.requiredCourses.find(c => c.id === courseId);
+      const foundCourse = schedule.requiredCourses.find(c => c.id === normalizedId);
       if (foundCourse) {
         return {
           semester: getSemesterLabel(schedule.semester.year, schedule.semester.season),
@@ -102,12 +103,14 @@ export function CourseConflictsCompact() {
   
   // Check if a course has conflicts in a given schedule
   const getCourseConflicts = (courseId: string, schedule: typeof courseSchedules[0]): CourseConflict[] => {
-    return schedule.conflicts.filter(c => c.courseId === courseId);
+    const normalizedId = normalizeCourseId(courseId);
+    return schedule.conflicts.filter(c => normalizeCourseId(c.courseId) === normalizedId);
   };
   
   // Check if a course has any conflicts
   const hasCourseConflict = (courseId: string, schedule: typeof courseSchedules[0]): boolean => {
-    return schedule.conflicts.some(c => c.courseId === courseId);
+    const normalizedId = normalizeCourseId(courseId);
+    return schedule.conflicts.some(c => normalizeCourseId(c.courseId) === normalizedId);
   };
   
   if (!selectedDiscipline) return null;
@@ -319,9 +322,13 @@ export function CourseConflictsCompact() {
                                                     <span className="text-green-400 text-[10px]">
                                                       {courseInfo.semester}
                                                     </span>
+                                                  ) : courseInfo ? (
+                                                    <span className="text-amber-400 text-[10px]">
+                                                      {courseInfo.semester} (same/later term)
+                                                    </span>
                                                   ) : (
                                                     <span className="text-red-400 text-[10px]">
-                                                      Not scheduled
+                                                      Not in program
                                                     </span>
                                                   )}
                                                 </div>
@@ -403,9 +410,13 @@ export function CourseConflictsCompact() {
                                                     <span className="text-blue-400 text-[10px]">
                                                       {courseInfo.termNumber === schedule.termNumber ? 'same term' : courseInfo.semester}
                                                     </span>
+                                                  ) : courseInfo ? (
+                                                    <span className="text-amber-400 text-[10px]">
+                                                      {courseInfo.semester} (later term)
+                                                    </span>
                                                   ) : (
                                                     <span className="text-amber-400 text-[10px]">
-                                                      Not scheduled
+                                                      Not in program
                                                     </span>
                                                   )}
                                                 </div>
