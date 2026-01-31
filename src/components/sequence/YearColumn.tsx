@@ -60,10 +60,11 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
     <div className="flex flex-col h-full">
       {/* Year Card */}
       <div className="bg-gray-50 rounded border border-gray-200 overflow-hidden flex-1 flex flex-col min-h-0">
-        {/* Year Header */}
-        <div className="bg-uofa-green text-white px-3 py-1.5 text-center flex-shrink-0">
-          <h3 className="font-semibold text-sm">{academicYear}</h3>
-        </div>
+         {/* Year Header */}
+         <div className="bg-uofa-green text-white px-3 py-1.5 text-center flex-shrink-0">
+           <h3 className="font-semibold text-sm">Year {year}</h3>
+           <p className="text-xs text-green-100">{academicYear}</p>
+         </div>
         
         {/* Term Slots */}
         <div className="p-2 space-y-1.5 overflow-y-auto flex-1">
