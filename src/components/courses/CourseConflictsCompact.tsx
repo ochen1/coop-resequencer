@@ -1,9 +1,11 @@
 'use client';
 
-import { BookOpen, AlertCircle, CheckCircle2, XCircle, RefreshCw, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, AlertCircle, CheckCircle2, XCircle, RefreshCw, Loader2, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
+import { Course } from '@/lib/types';
 
 export function CourseConflictsCompact() {
   const { 
@@ -12,8 +14,31 @@ export function CourseConflictsCompact() {
     selectedDiscipline,
     isLoadingCourses,
     loadProgramData,
-    programId
+    programId,
+    placements,
+    allCourses
   } = useSequenceStore();
+  
+  const [hoveredCourseId, setHoveredCourseId] = useState<string | null>(null);
+  
+  // Helper to get semester label (e.g., F23)
+  const getSemesterLabel = (year: number, season: string) => {
+    const seasonMap: Record<string, string> = { fall: 'F', winter: 'W', summer: 'S' };
+    const year2Digits = year.toString().slice(-2);
+    return `${seasonMap[season] || season[0]}${year2Digits}`;
+  };
+  
+  // Helper to find which semester a prerequisite course is scheduled
+  const findPrereqSemester = (prereqCourseId: string): string | null => {
+    // Look through all course schedules to find where this prerequisite is scheduled
+    for (const schedule of courseSchedules) {
+      const foundCourse = schedule.requiredCourses.find(c => c.id === prereqCourseId);
+      if (foundCourse) {
+        return getSemesterLabel(schedule.semester.year, schedule.semester.season);
+      }
+    }
+    return null;
+  };
   
   if (!selectedDiscipline) return null;
   
@@ -99,14 +124,67 @@ export function CourseConflictsCompact() {
                 S{schedule.termNumber}
               </div>
               <div className="space-y-1">
-                {schedule.requiredCourses.map(course => (
-                  <div 
-                    key={course.id}
-                    className="text-xs px-2 py-1 bg-white text-gray-700 rounded border border-gray-300 whitespace-nowrap"
-                  >
-                    {course.id}
-                  </div>
-                ))}
+                {schedule.requiredCourses.map(course => {
+                  const isHovered = hoveredCourseId === course.id;
+                  const hasPrereqs = course.prerequisites && course.prerequisites.length > 0;
+                  const prereqSemesters = hasPrereqs 
+                    ? course.prerequisites.flatMap(prereq => 
+                        prereq.courses.map(courseId => ({
+                          id: courseId,
+                          semester: findPrereqSemester(courseId)
+                        }))
+                      )
+                    : [];
+                  
+                  return (
+                    <div
+                      key={course.id}
+                      className="relative group"
+                      onMouseEnter={() => setHoveredCourseId(course.id)}
+                      onMouseLeave={() => setHoveredCourseId(null)}
+                    >
+                      <div 
+                        className="text-xs px-2 py-1 bg-white text-gray-700 rounded border border-gray-300 whitespace-nowrap cursor-help hover:border-uofa-green hover:bg-green-50 transition-colors"
+                      >
+                        {course.id}
+                      </div>
+                      
+                      {/* Tooltip on hover */}
+                      {isHovered && hasPrereqs && (
+                        <div className="absolute bottom-full left-0 mb-2 w-64 bg-gray-900 text-white text-xs rounded shadow-lg p-2 z-50">
+                          <div className="font-semibold mb-1.5">Prerequisites:</div>
+                          <div className="space-y-1">
+                            {prereqSemesters.map((prereq, i) => (
+                              <div key={i} className="flex items-center justify-between">
+                                <span>{prereq.id}</span>
+                                {prereq.semester ? (
+                                  <span className="ml-2 px-1.5 py-0.5 bg-green-600 rounded text-green-100 font-medium">
+                                    ✓ {prereq.semester}
+                                  </span>
+                                ) : (
+                                  <span className="ml-2 px-1.5 py-0.5 bg-red-600 rounded text-red-100 font-medium">
+                                    ✗ Not scheduled
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                          {/* Tooltip arrow */}
+                          <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45"></div>
+                        </div>
+                      )}
+                      
+                      {/* Tooltip for no prerequisites */}
+                      {isHovered && !hasPrereqs && (
+                        <div className="absolute bottom-full left-0 mb-2 w-48 bg-gray-900 text-white text-xs rounded shadow-lg p-2 z-50">
+                          <div className="font-semibold">No prerequisites</div>
+                          {/* Tooltip arrow */}
+                          <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45"></div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}
