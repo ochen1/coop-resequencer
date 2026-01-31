@@ -87,16 +87,28 @@ export function CourseConflictsCompact() {
         </div>
       )}
       
-      {/* Summary of scheduled courses per term */}
+      {/* Show exact courses per study term */}
       {conflictCount === 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="space-y-2">
           {courseSchedules.slice(0, 8).map(schedule => (
-            <span 
+            <div 
               key={schedule.termNumber}
-              className="text-xs px-2.5 py-1.5 bg-gray-50 text-gray-600 rounded border border-gray-200"
+              className="px-2.5 py-1.5 bg-gray-50 rounded border border-gray-200"
             >
-              S{schedule.termNumber}: {schedule.requiredCourses.length} courses
-            </span>
+              <div className="text-xs font-semibold text-gray-700 mb-1">
+                S{schedule.termNumber}: {schedule.requiredCourses.length} course{schedule.requiredCourses.length !== 1 ? 's' : ''}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {schedule.requiredCourses.map(course => (
+                  <span 
+                    key={course.id}
+                    className="text-xs px-2 py-0.5 bg-white text-gray-700 rounded border border-gray-300"
+                  >
+                    {course.id}
+                  </span>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}
