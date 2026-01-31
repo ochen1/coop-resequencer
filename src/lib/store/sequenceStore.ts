@@ -4,6 +4,7 @@ import {
   TermPlacement, 
   ConstraintViolation, 
   Course,
+  Corequisite,
   CourseSchedule,
   CourseConflict,
   PrerequisiteGraph,
@@ -20,6 +21,25 @@ import {
 import { validateSequence, autoRenumberTerms, addGapSemester, removeGapSemester } from '@/lib/constraints';
 import { generateCourseSchedules, buildPrerequisiteGraph, getConflictedCourses } from '@/lib/scheduling/courseScheduler';
 import qualifyingYearData from '@/data/qualifying_year.json';
+
+/**
+ * Convert legacy string[] corequisites to Corequisite[] format
+ * Handles both old format (string[]) and new format (Corequisite[])
+ */
+function normalizeCorequisites(coreqs: string[] | Corequisite[] | undefined): Corequisite[] {
+  if (!coreqs || coreqs.length === 0) return [];
+  
+  // Check if already in new format
+  if (typeof coreqs[0] === 'object' && 'type' in coreqs[0]) {
+    return coreqs as Corequisite[];
+  }
+  
+  // Convert from string[] - each is a required corequisite
+  return (coreqs as string[]).map(courseId => ({
+    type: 'required' as const,
+    courses: [courseId]
+  }));
+}
 
 // Program ID mapping for each discipline
 const DISCIPLINE_PROGRAM_MAP: Record<string, string> = {
@@ -237,7 +257,7 @@ export const useSequenceStore = create<SequenceStore>((set, get) => ({
               units: year1Course.units,
               description: year1Course.description,
               prerequisites: year1Course.prerequisites as any || [],
-              corequisites: year1Course.corequisites || [],
+              corequisites: normalizeCorequisites(year1Course.corequisites as any),
               offeredTerms: year1Course.offeredTerms as Season[],
               lastUpdated: year1Course.lastUpdated
             };

@@ -5,7 +5,7 @@ import { BookOpen, AlertCircle, CheckCircle2, XCircle, RefreshCw, Loader2, Chevr
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
-import { Course } from '@/lib/types';
+import { Course, Prerequisite, Corequisite, Semester, CourseConflict } from '@/lib/types';
 
 export function CourseConflictsCompact() {
   const { 
@@ -30,16 +30,65 @@ export function CourseConflictsCompact() {
     return `${seasonMap[season] || season} ${calendarYear}`;
   };
   
-  // Helper to find which semester a prerequisite course is scheduled
-  const findPrereqSemester = (prereqCourseId: string): string | null => {
-    // Look through all course schedules to find where this prerequisite is scheduled
+  // Helper to find which semester a prerequisite/corequisite course is scheduled
+  const findCourseSemester = (courseId: string): { semester: string; termNumber: number } | null => {
     for (const schedule of courseSchedules) {
-      const foundCourse = schedule.requiredCourses.find(c => c.id === prereqCourseId);
+      const foundCourse = schedule.requiredCourses.find(c => c.id === courseId);
       if (foundCourse) {
-        return getSemesterLabel(schedule.semester.year, schedule.semester.season);
+        return {
+          semester: getSemesterLabel(schedule.semester.year, schedule.semester.season),
+          termNumber: schedule.termNumber
+        };
       }
     }
     return null;
+  };
+  
+  // Check if a prerequisite/corequisite group is satisfied
+  const isGroupSatisfied = (
+    group: Prerequisite | Corequisite, 
+    currentTermNumber: number,
+    isCorequisite: boolean = false
+  ): { satisfied: boolean; satisfiedCourse: { id: string; semester: string } | null } => {
+    // Defensive check for malformed data
+    if (!group || !group.courses || !Array.isArray(group.courses)) {
+      return { satisfied: false, satisfiedCourse: null };
+    }
+    
+    for (const courseId of group.courses) {
+      const courseInfo = findCourseSemester(courseId);
+      if (courseInfo) {
+        // For prerequisites: must be in an earlier term
+        // For corequisites: can be in same term or earlier
+        const isValidTiming = isCorequisite 
+          ? courseInfo.termNumber <= currentTermNumber
+          : courseInfo.termNumber < currentTermNumber;
+        
+        if (isValidTiming) {
+          return { 
+            satisfied: true, 
+            satisfiedCourse: { id: courseId, semester: courseInfo.semester }
+          };
+        }
+      }
+    }
+    return { satisfied: false, satisfiedCourse: null };
+  };
+  
+  // Legacy helper for backward compatibility
+  const findPrereqSemester = (prereqCourseId: string): string | null => {
+    const info = findCourseSemester(prereqCourseId);
+    return info ? info.semester : null;
+  };
+  
+  // Check if a course has conflicts in a given schedule
+  const getCourseConflicts = (courseId: string, schedule: typeof courseSchedules[0]): CourseConflict[] => {
+    return schedule.conflicts.filter(c => c.courseId === courseId);
+  };
+  
+  // Check if a course has any conflicts
+  const hasCourseConflict = (courseId: string, schedule: typeof courseSchedules[0]): boolean => {
+    return schedule.conflicts.some(c => c.courseId === courseId);
   };
   
   if (!selectedDiscipline) return null;
@@ -99,99 +148,265 @@ export function CourseConflictsCompact() {
         </Button>
       </div>
       
-      {/* Show all conflicts */}
+      {/* Show all conflicts as compact summary */}
       {courseConflicts.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {courseConflicts.map((conflict, i) => (
-            <span 
-              key={i}
-              className="text-xs px-2.5 py-1.5 bg-red-50 text-red-700 rounded border border-red-200 flex items-center gap-1.5"
-            >
-              <XCircle className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>{conflict.courseId}: {conflict.details || conflict.reason}</span>
-            </span>
-          ))}
+        <div className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
+          <span className="font-medium">{courseConflicts.length} issue{courseConflicts.length !== 1 ? 's' : ''}:</span>{' '}
+          {courseConflicts.slice(0, 3).map(c => c.courseId).join(', ')}
+          {courseConflicts.length > 3 && ` +${courseConflicts.length - 3} more`}
         </div>
       )}
       
-      {/* Show exact courses per study term */}
-      {conflictCount === 0 && (
-        <div className="flex gap-3 overflow-x-auto pb-2">
+      {/* Always show courses per study term - highlight conflicts */}
+      <div className="flex gap-3 pb-2">
           {courseSchedules.slice(0, 8).map(schedule => (
             <div 
               key={schedule.termNumber}
-              className="flex-shrink-0 px-3 py-2 bg-gray-50 rounded border border-gray-200 min-w-max"
+              className="flex-shrink-0 px-3 py-2 bg-gray-50 rounded border border-gray-200 min-w-36"
             >
               <div className="text-xs font-semibold text-gray-700 mb-2 whitespace-nowrap">
                 S{schedule.termNumber}
               </div>
               <div className="space-y-1">
                 {schedule.requiredCourses.map(course => {
-                  const isHovered = hoveredCourseId === course.id;
-                  const hasPrereqs = course.prerequisites && course.prerequisites.length > 0;
-                  const prereqSemesters = hasPrereqs 
-                    ? course.prerequisites.flatMap(prereq => 
-                        prereq.courses.map(courseId => ({
-                          id: courseId,
-                          semester: findPrereqSemester(courseId)
-                        }))
-                      )
-                    : [];
-                  
-                  return (
-                    <div
-                      key={course.id}
-                      className="relative group"
-                      onMouseEnter={() => setHoveredCourseId(course.id)}
-                      onMouseLeave={() => setHoveredCourseId(null)}
-                    >
-                      <div 
-                        className="text-xs px-2 py-1 bg-white text-gray-700 rounded border border-gray-300 whitespace-nowrap cursor-help hover:border-uofa-green hover:bg-green-50 transition-colors"
-                      >
-                        {course.id}
-                      </div>
+                      const isHovered = hoveredCourseId === course.id;
+                      const hasPrereqs = course.prerequisites && course.prerequisites.length > 0;
+                      const hasCoreqs = course.corequisites && course.corequisites.length > 0;
+                      const hasAnyReqs = hasPrereqs || hasCoreqs;
+                      const courseConflictsList = getCourseConflicts(course.id, schedule);
+                      const hasConflict = courseConflictsList.length > 0;
                       
-                      {/* Tooltip on hover */}
-                      {isHovered && hasPrereqs && (
-                        <div className="absolute bottom-full left-0 mb-2 w-64 bg-gray-900 text-white text-xs rounded shadow-lg p-2 z-50">
-                          <div className="font-semibold mb-1.5">Prerequisites:</div>
-                          <div className="space-y-1">
-                            {prereqSemesters.map((prereq, i) => (
-                              <div key={i} className="flex items-center justify-between">
-                                <span>{prereq.id}</span>
-                                {prereq.semester ? (
-                                  <span className="ml-2 px-1.5 py-0.5 bg-green-600 rounded text-green-100 font-medium">
-                                    ✓ {prereq.semester}
-                                  </span>
-                                ) : (
-                                  <span className="ml-2 px-1.5 py-0.5 bg-red-600 rounded text-red-100 font-medium">
-                                    ✗ Not scheduled
-                                  </span>
-                                )}
-                              </div>
-                            ))}
+                      return (
+                        <div
+                          key={course.id}
+                          className="relative group"
+                          onMouseEnter={() => setHoveredCourseId(course.id)}
+                          onMouseLeave={() => setHoveredCourseId(null)}
+                        >
+                          <div 
+                            className={`text-xs px-2 py-1 rounded border whitespace-nowrap cursor-help transition-colors ${
+                              hasConflict 
+                                ? 'bg-red-50 text-red-700 border-red-300 hover:border-red-500 hover:bg-red-100' 
+                                : 'bg-white text-gray-700 border-gray-300 hover:border-uofa-green hover:bg-green-50'
+                            }`}
+                          >
+                            {hasConflict && <XCircle className="h-3 w-3 inline mr-1 -mt-0.5" />}
+                            {course.id}
                           </div>
-                          {/* Tooltip arrow */}
-                          <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45"></div>
+                          
+                          {/* Tooltip on hover - show conflicts if any */}
+                          {isHovered && (hasAnyReqs || hasConflict) && (
+                            <div className="absolute bottom-full left-0 mb-2 w-72 bg-gray-900 text-white text-xs rounded-lg shadow-xl p-3 z-50">
+                              {/* Prerequisites Section */}
+                              {hasPrereqs && (
+                                <div className="mb-3">
+                                  <div className="font-semibold text-gray-300 uppercase tracking-wide text-[10px] mb-2">
+                                    Prerequisites
+                                  </div>
+                                  <div className="space-y-2">
+                                    {course.prerequisites.map((prereq, groupIdx) => {
+                                      // Skip malformed prerequisite data
+                                      if (!prereq || !prereq.courses || !Array.isArray(prereq.courses)) {
+                                        return null;
+                                      }
+                                      const { satisfied, satisfiedCourse } = isGroupSatisfied(prereq, schedule.termNumber, false);
+                                      
+                                      if (prereq.type === 'one_of') {
+                                        return (
+                                          <div 
+                                            key={groupIdx} 
+                                            className={`rounded-md p-2 ${satisfied ? 'bg-green-900/40 border border-green-700/50' : 'bg-red-900/40 border border-red-700/50'}`}
+                                          >
+                                            <div className="flex items-center gap-1.5 mb-1">
+                                              {satisfied ? (
+                                                <CheckCircle2 className="h-3.5 w-3.5 text-green-400 flex-shrink-0" />
+                                              ) : (
+                                                <XCircle className="h-3.5 w-3.5 text-red-400 flex-shrink-0" />
+                                              )}
+                                              <span className="font-medium text-gray-200">One of:</span>
+                                            </div>
+                                            <div className="ml-5 text-gray-300">
+                                              {prereq.courses.join(', ')}
+                                            </div>
+                                            {satisfied && satisfiedCourse && (
+                                              <div className="ml-5 mt-1 text-green-400 text-[10px]">
+                                                → {satisfiedCourse.id} ({satisfiedCourse.semester})
+                                              </div>
+                                            )}
+                                            {!satisfied && (
+                                              <div className="ml-5 mt-1 text-red-400 text-[10px]">
+                                                (none scheduled)
+                                              </div>
+                                            )}
+                                          </div>
+                                        );
+                                      } else {
+                                        // Required type - show each course individually
+                                        return (
+                                          <div key={groupIdx} className="space-y-1">
+                                            {prereq.courses.map((courseId, courseIdx) => {
+                                              const courseInfo = findCourseSemester(courseId);
+                                              const isSatisfied = courseInfo && courseInfo.termNumber < schedule.termNumber;
+                                              
+                                              return (
+                                                <div 
+                                                  key={courseIdx}
+                                                  className={`rounded-md p-2 flex items-center justify-between ${isSatisfied ? 'bg-green-900/40 border border-green-700/50' : 'bg-red-900/40 border border-red-700/50'}`}
+                                                >
+                                                  <div className="flex items-center gap-1.5">
+                                                    {isSatisfied ? (
+                                                      <CheckCircle2 className="h-3.5 w-3.5 text-green-400 flex-shrink-0" />
+                                                    ) : (
+                                                      <XCircle className="h-3.5 w-3.5 text-red-400 flex-shrink-0" />
+                                                    )}
+                                                    <span className="text-gray-200">{courseId}</span>
+                                                  </div>
+                                                  {isSatisfied && courseInfo ? (
+                                                    <span className="text-green-400 text-[10px]">
+                                                      {courseInfo.semester}
+                                                    </span>
+                                                  ) : (
+                                                    <span className="text-red-400 text-[10px]">
+                                                      Not scheduled
+                                                    </span>
+                                                  )}
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                        );
+                                      }
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {/* Corequisites Section */}
+                              {hasCoreqs && (
+                                <div>
+                                  <div className="font-semibold text-gray-300 uppercase tracking-wide text-[10px] mb-2">
+                                    Corequisites
+                                  </div>
+                                  <div className="space-y-2">
+                                    {course.corequisites.map((coreq, groupIdx) => {
+                                      // Skip malformed corequisite data
+                                      if (!coreq || !coreq.courses || !Array.isArray(coreq.courses)) {
+                                        return null;
+                                      }
+                                      const { satisfied, satisfiedCourse } = isGroupSatisfied(coreq, schedule.termNumber, true);
+                                      
+                                      if (coreq.type === 'one_of') {
+                                        return (
+                                          <div 
+                                            key={groupIdx} 
+                                            className={`rounded-md p-2 ${satisfied ? 'bg-blue-900/40 border border-blue-700/50' : 'bg-amber-900/40 border border-amber-700/50'}`}
+                                          >
+                                            <div className="flex items-center gap-1.5 mb-1">
+                                              {satisfied ? (
+                                                <CheckCircle2 className="h-3.5 w-3.5 text-blue-400 flex-shrink-0" />
+                                              ) : (
+                                                <AlertCircle className="h-3.5 w-3.5 text-amber-400 flex-shrink-0" />
+                                              )}
+                                              <span className="font-medium text-gray-200">One of:</span>
+                                            </div>
+                                            <div className="ml-5 text-gray-300">
+                                              {coreq.courses.join(', ')}
+                                            </div>
+                                            {satisfied && satisfiedCourse && (
+                                              <div className="ml-5 mt-1 text-blue-400 text-[10px]">
+                                                → {satisfiedCourse.id} ({satisfiedCourse.semester})
+                                              </div>
+                                            )}
+                                            {!satisfied && (
+                                              <div className="ml-5 mt-1 text-amber-400 text-[10px]">
+                                                (none scheduled)
+                                              </div>
+                                            )}
+                                          </div>
+                                        );
+                                      } else {
+                                        // Required type - show each course individually
+                                        return (
+                                          <div key={groupIdx} className="space-y-1">
+                                            {coreq.courses.map((courseId, courseIdx) => {
+                                              const courseInfo = findCourseSemester(courseId);
+                                              const isSatisfied = courseInfo && courseInfo.termNumber <= schedule.termNumber;
+                                              
+                                              return (
+                                                <div 
+                                                  key={courseIdx}
+                                                  className={`rounded-md p-2 flex items-center justify-between ${isSatisfied ? 'bg-blue-900/40 border border-blue-700/50' : 'bg-amber-900/40 border border-amber-700/50'}`}
+                                                >
+                                                  <div className="flex items-center gap-1.5">
+                                                    {isSatisfied ? (
+                                                      <CheckCircle2 className="h-3.5 w-3.5 text-blue-400 flex-shrink-0" />
+                                                    ) : (
+                                                      <AlertCircle className="h-3.5 w-3.5 text-amber-400 flex-shrink-0" />
+                                                    )}
+                                                    <span className="text-gray-200">{courseId}</span>
+                                                  </div>
+                                                  {isSatisfied && courseInfo ? (
+                                                    <span className="text-blue-400 text-[10px]">
+                                                      {courseInfo.termNumber === schedule.termNumber ? 'same term' : courseInfo.semester}
+                                                    </span>
+                                                  ) : (
+                                                    <span className="text-amber-400 text-[10px]">
+                                                      Not scheduled
+                                                    </span>
+                                                  )}
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                        );
+                                      }
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {/* Conflicts Section */}
+                              {hasConflict && (
+                                <div className={hasPrereqs || hasCoreqs ? 'mt-3 pt-3 border-t border-gray-700' : ''}>
+                                  <div className="font-semibold text-red-400 uppercase tracking-wide text-[10px] mb-2">
+                                    Issues
+                                  </div>
+                                  <div className="space-y-1">
+                                    {courseConflictsList.map((conflict, idx) => (
+                                      <div 
+                                        key={idx}
+                                        className="rounded-md p-2 bg-red-900/40 border border-red-700/50"
+                                      >
+                                        <div className="flex items-center gap-1.5">
+                                          <XCircle className="h-3.5 w-3.5 text-red-400 flex-shrink-0" />
+                                          <span className="text-red-300">{conflict.details || conflict.reason}</span>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {/* Tooltip arrow */}
+                              <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45 -mt-1"></div>
+                            </div>
+                          )}
+                          
+                          {/* Tooltip for no requirements and no conflicts */}
+                          {isHovered && !hasAnyReqs && !hasConflict && (
+                            <div className="absolute bottom-full left-0 mb-2 w-48 bg-gray-900 text-white text-xs rounded-lg shadow-xl p-2.5 z-50">
+                              <div className="text-gray-300">No prerequisites or corequisites</div>
+                              {/* Tooltip arrow */}
+                              <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45 -mt-1"></div>
+                            </div>
+                          )}
                         </div>
-                      )}
-                      
-                      {/* Tooltip for no prerequisites */}
-                      {isHovered && !hasPrereqs && (
-                        <div className="absolute bottom-full left-0 mb-2 w-48 bg-gray-900 text-white text-xs rounded shadow-lg p-2 z-50">
-                          <div className="font-semibold">No prerequisites</div>
-                          {/* Tooltip arrow */}
-                          <div className="absolute top-full left-4 w-2 h-2 bg-gray-900 transform rotate-45"></div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
               </div>
             </div>
           ))}
         </div>
-      )}
     </div>
   );
 }

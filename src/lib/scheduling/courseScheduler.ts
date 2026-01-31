@@ -320,18 +320,41 @@ export function generateCourseSchedules(
         }
       }
       
-      // Check corequisites
-      for (const coreqId of course.corequisites) {
-        const coreqInfo = findCourseInPlacements(coreqId, coursesByTerm, placements);
-        if (coreqInfo && compareSemesters(coreqInfo.semester, placement.semester) > 0) {
-          conflicts.push({
-            courseId: course.id,
-            courseName: course.name,
-            reason: 'coreq_not_met',
-            details: `Corequisite ${coreqId} is scheduled after this term`,
-            termId: placement.id
+      // Check corequisites (now with OR support)
+      for (const coreq of course.corequisites) {
+        if (coreq.type === 'required') {
+          // All corequisites must be satisfied
+          for (const coreqId of coreq.courses) {
+            const coreqInfo = findCourseInPlacements(coreqId, coursesByTerm, placements);
+            if (coreqInfo && compareSemesters(coreqInfo.semester, placement.semester) > 0) {
+              conflicts.push({
+                courseId: course.id,
+                courseName: course.name,
+                reason: 'coreq_not_met',
+                details: `Corequisite ${coreqId} is scheduled after this term`,
+                termId: placement.id
+              });
+              allPrereqsMet = false;
+            }
+          }
+        } else if (coreq.type === 'one_of') {
+          // At least one corequisite must be satisfied
+          const satisfied = coreq.courses.some(coreqId => {
+            const coreqInfo = findCourseInPlacements(coreqId, coursesByTerm, placements);
+            // Satisfied if not scheduled (external) or scheduled same/earlier
+            return !coreqInfo || compareSemesters(coreqInfo.semester, placement.semester) <= 0;
           });
-          allPrereqsMet = false;
+          
+          if (!satisfied) {
+            conflicts.push({
+              courseId: course.id,
+              courseName: course.name,
+              reason: 'coreq_not_met',
+              details: `One of (${coreq.courses.join(', ')}) required as corequisite`,
+              termId: placement.id
+            });
+            allPrereqsMet = false;
+          }
         }
       }
     }

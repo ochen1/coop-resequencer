@@ -48,6 +48,11 @@ export interface Prerequisite {
   courses: string[];  // Course IDs like "ECE-203"
 }
 
+export interface Corequisite {
+  type: 'required' | 'one_of';
+  courses: string[];  // Course IDs like "MATH-101"
+}
+
 export interface Course {
   id: string;               // e.g., "ECE-302"
   department: string;       // e.g., "ECE"
@@ -56,7 +61,7 @@ export interface Course {
   units: number;
   description: string;
   prerequisites: Prerequisite[];
-  corequisites: string[];
+  corequisites: Corequisite[];  // Now supports OR logic
   offeredTerms: Season[];   // Inferred from history
   lastUpdated: string;      // ISO date string
 }

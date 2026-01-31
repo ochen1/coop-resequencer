@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { Course, Prerequisite, Season } from '@/lib/types';
+import { Course, Prerequisite, Corequisite, Season } from '@/lib/types';
 
 const COURSE_BASE_URL = 'https://apps.ualberta.ca/catalogue/course';
 
@@ -40,59 +40,101 @@ export function buildCourseUrl(courseId: string): string {
 
 /**
  * Parse prerequisites from course description text
- * Handles patterns like:
+ * Handles complex patterns like:
  * - "Prerequisite: ECE 203"
  * - "Prerequisite: ECE 203 or E E 250"
  * - "Prerequisites: ECE 203, ECE 240"
+ * - "Prerequisites: PHYS 130 or 144 or 146, and MATH 100 or 114 or 117 or 144"
  */
 export function parsePrerequisites(description: string): Prerequisite[] {
-  const prerequisites: Prerequisite[] = [];
-  
   // Match prerequisite section
   const prereqMatch = description.match(/Prerequisite[s]?:\s*([^.]+)/i);
-  if (!prereqMatch) return prerequisites;
+  if (!prereqMatch) return [];
   
-  const prereqText = prereqMatch[1];
-  
-  // Check for "or" pattern (one_of)
-  if (/\bor\b/i.test(prereqText)) {
-    const courses = extractCourseIds(prereqText);
-    if (courses.length > 0) {
-      prerequisites.push({
-        type: 'one_of',
-        courses
-      });
-    }
-  } else {
-    // All courses are required
-    const courses = extractCourseIds(prereqText);
-    for (const course of courses) {
-      prerequisites.push({
-        type: 'required',
-        courses: [course]
-      });
-    }
-  }
-  
-  return prerequisites;
+  return parseRequirementGroups(prereqMatch[1]);
 }
 
 /**
- * Extract course IDs from text
- * Handles formats: "ECE 203", "E E 250", "CMPUT 274"
+ * Parse corequisites from course description text
+ * Now supports OR logic like prerequisites
  */
-function extractCourseIds(text: string): string[] {
-  const courses: string[] = [];
+export function parseCorequisites(description: string): Corequisite[] {
+  // Match corequisite section
+  const coreqMatch = description.match(/Corequisite[s]?:\s*([^.]+)/i);
+  if (!coreqMatch) return [];
   
-  // Pattern for course codes: 2-4 letters (with optional space), then 3-4 digits
-  const pattern = /\b([A-Z]{2,4}(?:\s+[A-Z])?)\s*(\d{3,4}[A-Z]?)\b/gi;
+  return parseRequirementGroups(coreqMatch[1]);
+}
+
+/**
+ * Parse requirement groups (works for both prereqs and coreqs)
+ * Splits on ", and " or "; " to separate AND groups
+ * Detects "or" within groups for one_of logic
+ */
+function parseRequirementGroups(text: string): Prerequisite[] {
+  const groups: Prerequisite[] = [];
+  
+  // Split by ", and" or "; " as group separators (AND logic)
+  // Also handle period-separated groups and standalone "and" between groups
+  const groupTexts = text.split(/,\s+and\s+|;\s+|\.\s+(?=[A-Z])/i)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+  
+  for (const groupText of groupTexts) {
+    if (/\bor\b/i.test(groupText)) {
+      // This is an OR group - need at least one
+      const courses = extractCourseIdsWithInheritance(groupText);
+      if (courses.length > 0) {
+        groups.push({ type: 'one_of', courses });
+      }
+    } else {
+      // All courses in this group are required (AND logic)
+      const courses = extractCourseIdsWithInheritance(groupText);
+      for (const course of courses) {
+        groups.push({ type: 'required', courses: [course] });
+      }
+    }
+  }
+  
+  return groups;
+}
+
+/**
+ * Extract course IDs with department inheritance
+ * Handles patterns like "PHYS 130 or 144" → ['PHYS-130', 'PHYS-144']
+ * where "144" inherits the PHYS department from context
+ */
+function extractCourseIdsWithInheritance(text: string): string[] {
+  const courses: string[] = [];
+  let lastDept: string | null = null;
+  
+  // Keywords to ignore as department names
+  const ignoredWords = new Set(['or', 'and', 'one', 'of', 'the', 'to', 'in', 'at', 'for', 'on', 'an', 'a']);
+  
+  // Match: optional DEPT (2-5 letters, possibly with space like "E E"), then NUM (3-4 digits + optional letter)
+  // The pattern captures optional department followed by course number
+  // Note: CMPUT has 5 letters, so we need {2,5} not {1,4}
+  const pattern = /(?:([A-Z]{2,5}(?:\s+[A-Z])?)\s+)?(\d{3,4}[A-Z]?)\b/gi;
   
   let match;
   while ((match = pattern.exec(text)) !== null) {
-    // Normalize: remove internal spaces, uppercase
-    const dept = match[1].replace(/\s+/g, '').toUpperCase();
+    let dept = match[1] ? match[1].replace(/\s+/g, '').toUpperCase() : null;
     const num = match[2].toUpperCase();
-    courses.push(`${dept}-${num}`);
+    
+    // Skip if the "department" is actually a common word like "or", "and"
+    if (dept && ignoredWords.has(dept.toLowerCase())) {
+      dept = null;
+    }
+    
+    // Use inherited department if none specified (or if it was a keyword)
+    if (!dept && lastDept) {
+      dept = lastDept;
+    }
+    
+    if (dept) {
+      courses.push(`${dept}-${num}`);
+      lastDept = dept;
+    }
   }
   
   return courses;
@@ -171,12 +213,8 @@ export function parseCourseHtml(html: string, courseId: string): Course {
   // Parse prerequisites
   const prerequisites = parsePrerequisites(description);
   
-  // Parse corequisites
-  const corequisites: string[] = [];
-  const coreqMatch = description.match(/Corequisite[s]?:\s*([^.]+)/i);
-  if (coreqMatch) {
-    corequisites.push(...extractCourseIds(coreqMatch[1]));
-  }
+  // Parse corequisites (now with OR support)
+  const corequisites = parseCorequisites(description);
   
   // Parse term history
   const termHistory = parseTermHistory(html);
