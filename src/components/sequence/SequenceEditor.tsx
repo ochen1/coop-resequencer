@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -18,9 +18,9 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { useState } from 'react';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
 import { TermPlacement, Season, Semester } from '@/lib/types';
+import { FirstLoadWarningModal } from '@/components/modals/FirstLoadWarningModal';
 import { YearColumn } from './YearColumn';
 import { TermCard } from './TermCard';
 
@@ -28,6 +28,7 @@ export function SequenceEditor() {
   const { placements, selectedDiscipline, moveTerm, swapTerms, violations } = useSequenceStore();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [warningDismissed, setWarningDismissed] = useState(false);
   
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -99,13 +100,20 @@ export function SequenceEditor() {
     swapTerms(activeTermId, overTermId);
   }
   
-  if (!selectedDiscipline) {
-    return (
-      <div className="flex items-center justify-center h-64 text-gray-500">
-        <p>Select a discipline to view and modify the term sequence.</p>
-      </div>
-    );
-  }
+   if (!selectedDiscipline) {
+     return (
+       <div className="flex items-center justify-center h-full w-full">
+         {!warningDismissed ? (
+           <FirstLoadWarningModal 
+             shouldShowAlways={true} 
+             onDismiss={() => setWarningDismissed(true)}
+           />
+         ) : (
+           <p className="text-gray-600">Select a discipline to view and modify the term sequence.</p>
+         )}
+       </div>
+     );
+   }
   
   return (
     <DndContext

@@ -6,6 +6,7 @@ import { DisciplineSelector } from '@/components/common/DisciplineSelector';
 import { StartYearSelector } from '@/components/common/StartYearSelector';
 import { SequenceEditor } from '@/components/sequence/SequenceEditor';
 import { CourseConflictsCompact } from '@/components/courses/CourseConflictsCompact';
+import { FirstLoadWarningModal } from '@/components/modals/FirstLoadWarningModal';
 import { useSequenceStore } from '@/lib/store/sequenceStore';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
