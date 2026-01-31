@@ -22,7 +22,10 @@ const seasonLabels: Record<Season, string> = {
 };
 
 export function YearColumn({ year, placements, violations, activeId, overId }: YearColumnProps) {
-  const { addGap } = useSequenceStore();
+  const { addGap, startYear } = useSequenceStore();
+  
+  // Calculate the academic year label (e.g., "2025/2026")
+  const academicYear = `${startYear + year - 1}/${startYear + year}`;
   
   // Sort by season order
   const seasonOrder: Record<Season, number> = { fall: 0, winter: 1, summer: 2 };
@@ -41,13 +44,20 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
   const hasErrors = yearViolations.some(v => v.type === 'error');
   const hasWarnings = yearViolations.some(v => v.type === 'warning') && !hasErrors;
   
+  // Helper to get season label with year (e.g., F23)
+  const getSeasonLabel = (placement: TermPlacement) => {
+    const season = seasonLabels[placement.semester.season];
+    const year2Digits = placement.semester.year.toString().slice(-2);
+    return `${season}${year2Digits}`;
+  };
+  
   return (
     <div className="flex flex-col h-full">
       {/* Year Card */}
       <div className="bg-gray-50 rounded border border-gray-200 overflow-hidden flex-1 flex flex-col min-h-0">
         {/* Year Header */}
         <div className="bg-uofa-green text-white px-3 py-1.5 text-center flex-shrink-0">
-          <h3 className="font-semibold text-sm">Year {year}</h3>
+          <h3 className="font-semibold text-sm">{academicYear}</h3>
         </div>
         
         {/* Term Slots */}
@@ -60,9 +70,9 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
             
             return (
               <div key={placement.id} className="relative">
-                {/* Season Label */}
+                {/* Season Label with Year (e.g., F23) */}
                 <div className="text-xs text-gray-500 font-semibold mb-1 pl-0.5">
-                  {placement.semester.season === 'fall' ? 'Fall' : placement.semester.season === 'winter' ? 'Winter' : 'Summer'}
+                  {getSeasonLabel(placement)}
                 </div>
                 
                 {/* Term Card */}
