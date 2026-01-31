@@ -51,8 +51,8 @@ function parseCourseItem($: cheerio.CheerioAPI, el: AnyNode): ProgramCourse | nu
   if (link.length > 0) {
     const linkText = link.text().trim();
     // Parse "ECE 302 - Electronic Devices" or "CMPUT 274 - Introduction to Tangible Computing I"
-    // Note: CMPUT has 5 letters, so we need {2,5} not {2,4}
-    const match = linkText.match(/^([A-Z]{2,5}(?:\s+[A-Z])?\s*\d{3,4}[A-Z]?)\s*[-–—]\s*(.+)$/);
+    // Note: CMPUT has 5 letters, so we need {2,8} not {2,4}
+    const match = linkText.match(/^([A-Z]{2,8}(?:\s+[A-Z])?\s*\d{3,4}[A-Z]?)\s*[-–—]\s*(.+)$/);
     
     if (match) {
       const courseId = match[1].replace(/\s+/g, '-').toUpperCase();

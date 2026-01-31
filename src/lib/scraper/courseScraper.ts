@@ -113,8 +113,8 @@ function extractCourseIdsWithInheritance(text: string): string[] {
   
   // Match: optional DEPT (2-5 letters, possibly with space like "E E"), then NUM (3-4 digits + optional letter)
   // The pattern captures optional department followed by course number
-  // Note: CMPUT has 5 letters, so we need {2,5} not {1,4}
-  const pattern = /(?:([A-Z]{2,5}(?:\s+[A-Z])?)\s+)?(\d{3,4}[A-Z]?)\b/gi;
+  // Note: CMPUT has 5 letters, so we need {2,8} not {1,4}
+  const pattern = /(?:([A-Z]{2,8}(?:\s+[A-Z])?)\s+)?(\d{3,4}[A-Z]?)\b/gi;
   
   let match;
   while ((match = pattern.exec(text)) !== null) {
