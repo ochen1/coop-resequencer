@@ -16,7 +16,8 @@ export function CourseConflictsCompact() {
     loadProgramData,
     programId,
     placements,
-    allCourses
+    allCourses,
+    startYear
   } = useSequenceStore();
   
   const [hoveredCourseId, setHoveredCourseId] = useState<string | null>(null);
@@ -24,7 +25,9 @@ export function CourseConflictsCompact() {
   // Helper to get full semester label (e.g., "Fall 2023")
   const getSemesterLabel = (year: number, season: string) => {
     const seasonMap: Record<string, string> = { fall: 'Fall', winter: 'Winter', summer: 'Summer' };
-    return `${seasonMap[season] || season} ${year}`;
+    // Calculate actual calendar year from startYear and semester year
+    const calendarYear = startYear + year - 1;
+    return `${seasonMap[season] || season} ${calendarYear}`;
   };
   
   // Helper to find which semester a prerequisite course is scheduled

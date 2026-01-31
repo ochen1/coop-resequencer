@@ -51,7 +51,9 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
       winter: 'Winter',
       summer: 'Summer'
     };
-    return `${seasonMap[placement.semester.season]} ${placement.semester.year}`;
+    // Calculate actual calendar year from startYear and semester year
+    const calendarYear = startYear + placement.semester.year - 1;
+    return `${seasonMap[placement.semester.season]} ${calendarYear}`;
   };
   
   return (
