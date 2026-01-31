@@ -5,26 +5,33 @@ const COURSE_BASE_URL = 'https://apps.ualberta.ca/catalogue/course';
 
 /**
  * Parse course ID into department and number
- * @param courseId - Course ID like "ECE-302" or "ECE 302"
+ * @param courseId - Course ID like "ECE-302", "ECE 302", "CIV-E-330", or "E E 240"
+ * 
+ * Handles multi-part departments (e.g., "CIV-E", "E E") by joining with underscore
+ * for the catalog URL format: https://apps.ualberta.ca/catalogue/course/civ_e/330
  */
 export function parseCourseId(courseId: string): { dept: string; num: string } {
+  // Normalize separators to spaces
   const normalized = courseId.replace(/[-\s]+/g, ' ').trim();
   const parts = normalized.split(' ');
   
-  if (parts.length >= 2) {
-    return {
-      dept: parts[0].toLowerCase(),
-      num: parts[1]
-    };
+  // Find the first part that starts with a digit - that's the course number
+  // Everything before it is the department
+  const numIndex = parts.findIndex(p => /^\d/.test(p));
+  
+  if (numIndex > 0) {
+    // Join department parts with underscore (for URL like civ_e, e_e)
+    const dept = parts.slice(0, numIndex).join('_').toLowerCase();
+    const num = parts[numIndex];
+    return { dept, num };
   }
   
-  // Try to split by number boundary
-  const match = normalized.match(/^([A-Za-z]+)\s*(\d+.*)$/);
+  // Fallback: Try to split by number boundary (handles "ECE302" without separator)
+  const match = normalized.match(/^([A-Za-z_\s]+?)\s*(\d+.*)$/);
   if (match) {
-    return {
-      dept: match[1].toLowerCase(),
-      num: match[2]
-    };
+    // Convert any spaces in dept to underscores
+    const dept = match[1].trim().replace(/\s+/g, '_').toLowerCase();
+    return { dept, num: match[2] };
   }
   
   throw new Error(`Invalid course ID format: ${courseId}`);
@@ -103,6 +110,8 @@ function parseRequirementGroups(text: string): Prerequisite[] {
  * Extract course IDs with department inheritance
  * Handles patterns like "PHYS 130 or 144" → ['PHYS-130', 'PHYS-144']
  * where "144" inherits the PHYS department from context
+ * 
+ * Multi-part departments like "CIV E 250" → "CIV-E-250" (preserves structure with hyphens)
  */
 function extractCourseIdsWithInheritance(text: string): string[] {
   const courses: string[] = [];
@@ -111,14 +120,15 @@ function extractCourseIdsWithInheritance(text: string): string[] {
   // Keywords to ignore as department names
   const ignoredWords = new Set(['or', 'and', 'one', 'of', 'the', 'to', 'in', 'at', 'for', 'on', 'an', 'a']);
   
-  // Match: optional DEPT (2-5 letters, possibly with space like "E E"), then NUM (3-4 digits + optional letter)
+  // Match: optional DEPT (2-8 letters, possibly with spaces like "CIV E" or "E E"), then NUM (3-4 digits + optional letter)
   // The pattern captures optional department followed by course number
-  // Note: CMPUT has 5 letters, so we need {2,8} not {1,4}
-  const pattern = /(?:([A-Z]{2,8}(?:\s+[A-Z])?)\s+)?(\d{3,4}[A-Z]?)\b/gi;
+  // Note: CMPUT has 5 letters, departments can have spaces like "CIV E", "E E"
+  const pattern = /(?:([A-Z]{2,8}(?:\s+[A-Z]{1,2})?)\s+)?(\d{3,4}[A-Z]?)\b/gi;
   
   let match;
   while ((match = pattern.exec(text)) !== null) {
-    let dept = match[1] ? match[1].replace(/\s+/g, '').toUpperCase() : null;
+    // Preserve multi-part department structure by replacing spaces with hyphens
+    let dept = match[1] ? match[1].replace(/\s+/g, '-').toUpperCase() : null;
     const num = match[2].toUpperCase();
     
     // Skip if the "department" is actually a common word like "or", "and"
