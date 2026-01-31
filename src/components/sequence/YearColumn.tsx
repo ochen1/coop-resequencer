@@ -44,11 +44,14 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
   const hasErrors = yearViolations.some(v => v.type === 'error');
   const hasWarnings = yearViolations.some(v => v.type === 'warning') && !hasErrors;
   
-  // Helper to get season label with year (e.g., F23)
+  // Helper to get full season label with year (e.g., "Fall 2023")
   const getSeasonLabel = (placement: TermPlacement) => {
-    const season = seasonLabels[placement.semester.season];
-    const year2Digits = placement.semester.year.toString().slice(-2);
-    return `${season}${year2Digits}`;
+    const seasonMap: Record<Season, string> = {
+      fall: 'Fall',
+      winter: 'Winter',
+      summer: 'Summer'
+    };
+    return `${seasonMap[placement.semester.season]} ${placement.semester.year}`;
   };
   
   return (

@@ -21,11 +21,10 @@ export function CourseConflictsCompact() {
   
   const [hoveredCourseId, setHoveredCourseId] = useState<string | null>(null);
   
-  // Helper to get semester label (e.g., F23)
+  // Helper to get full semester label (e.g., "Fall 2023")
   const getSemesterLabel = (year: number, season: string) => {
-    const seasonMap: Record<string, string> = { fall: 'F', winter: 'W', summer: 'S' };
-    const year2Digits = year.toString().slice(-2);
-    return `${seasonMap[season] || season[0]}${year2Digits}`;
+    const seasonMap: Record<string, string> = { fall: 'Fall', winter: 'Winter', summer: 'Summer' };
+    return `${seasonMap[season] || season} ${year}`;
   };
   
   // Helper to find which semester a prerequisite course is scheduled
