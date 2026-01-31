@@ -45,14 +45,14 @@ export function TermCard({ placement, violations, isDragging, isActive, isOver, 
       <div
         ref={setNodeRef}
         style={style}
-        className="rounded border border-dashed border-gray-300 bg-gray-50/50 px-1.5 py-1 flex items-center justify-between"
+        className="rounded border border-dashed border-gray-300 bg-gray-50/50 px-2 py-1.5 flex items-center justify-between"
       >
         <div className="flex items-center gap-1">
           <Calendar className="h-3 w-3 text-gray-400" />
-          <span className="text-[10px] text-gray-400 italic">Gap</span>
+          <span className="text-xs text-gray-500 italic">Gap</span>
         </div>
         <button
-          className="text-gray-400 hover:text-red-500 p-0.5"
+          className="text-gray-400 hover:text-red-500 p-0 flex-shrink-0"
           onClick={() => removeGap(placement.id)}
         >
           <X className="h-3 w-3" />
@@ -68,7 +68,7 @@ export function TermCard({ placement, violations, isDragging, isActive, isOver, 
       {...attributes}
       {...listeners}
       className={cn(
-        'relative rounded border px-1.5 py-1 cursor-grab active:cursor-grabbing transition-all duration-150 group',
+        'relative rounded border px-2 py-1.5 cursor-grab active:cursor-grabbing transition-all duration-150 group',
         // Base styles
         isStudy 
           ? 'bg-white border-uofa-green/40' 
@@ -83,7 +83,7 @@ export function TermCard({ placement, violations, isDragging, isActive, isOver, 
         hasWarnings && !hasErrors && 'border-amber-400 bg-amber-50/50'
       )}
     >
-      {/* Content - Ultra compact */}
+      {/* Content - Compact but readable */}
       <div className="flex items-center gap-1">
         <GripVertical className="h-3 w-3 text-gray-300 flex-shrink-0" />
         
@@ -94,8 +94,8 @@ export function TermCard({ placement, violations, isDragging, isActive, isOver, 
         )}
         
         <span className={cn(
-          'font-medium text-[11px] truncate flex-1',
-          isStudy ? 'text-uofa-green' : 'text-gray-800'
+          'font-medium text-xs truncate flex-1',
+          isStudy ? 'text-uofa-green' : 'text-gray-700'
         )}>
           {formatTerm(placement.term)}
         </span>
@@ -107,7 +107,7 @@ export function TermCard({ placement, violations, isDragging, isActive, isOver, 
       {/* Add Gap Button (shows on hover) */}
       {onAddGapAfter && (
         <button
-          className="absolute -bottom-2 left-1/2 -translate-x-1/2 h-4 px-1.5 text-[9px] font-medium opacity-0 group-hover:opacity-100 transition-opacity bg-white border border-gray-200 rounded shadow-sm text-gray-600 hover:text-uofa-green hover:border-uofa-green flex items-center gap-0.5"
+          className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 h-3.5 px-1.5 text-[8px] font-medium opacity-0 group-hover:opacity-100 transition-opacity bg-white border border-gray-200 rounded shadow-sm text-gray-600 hover:text-uofa-green hover:border-uofa-green flex items-center gap-0.5"
           onClick={(e) => {
             e.stopPropagation();
             onAddGapAfter();

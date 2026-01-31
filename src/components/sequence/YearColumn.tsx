@@ -42,16 +42,16 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
   const hasWarnings = yearViolations.some(v => v.type === 'warning') && !hasErrors;
   
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col h-full">
       {/* Year Card */}
-      <div className="bg-gray-50 rounded-md border border-gray-200 overflow-hidden flex-1">
-        {/* Year Header - Compact */}
-        <div className="bg-uofa-green text-white px-2 py-1 text-center">
-          <h3 className="font-semibold text-xs">Year {year}</h3>
+      <div className="bg-gray-50 rounded border border-gray-200 overflow-hidden flex-1 flex flex-col min-h-0">
+        {/* Year Header */}
+        <div className="bg-uofa-green text-white px-3 py-1.5 text-center flex-shrink-0">
+          <h3 className="font-semibold text-sm">Year {year}</h3>
         </div>
         
-        {/* Term Slots - Compact spacing */}
-        <div className="p-1 space-y-1">
+        {/* Term Slots */}
+        <div className="p-2 space-y-1.5 overflow-y-auto flex-1">
           {sortedPlacements.map((placement, index) => {
             const termViolations = getViolationsForTerm(placement.id, violations);
             const isActive = activeId === placement.id;
@@ -60,9 +60,9 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
             
             return (
               <div key={placement.id} className="relative">
-                {/* Season Label - Minimal */}
-                <div className="text-[9px] text-gray-400 mb-0.5 font-medium uppercase tracking-wider pl-0.5">
-                  {seasonLabels[placement.semester.season]}
+                {/* Season Label */}
+                <div className="text-xs text-gray-500 font-semibold mb-1 pl-0.5">
+                  {placement.semester.season === 'fall' ? 'Fall' : placement.semester.season === 'winter' ? 'Winter' : 'Summer'}
                 </div>
                 
                 {/* Term Card */}
@@ -79,30 +79,30 @@ export function YearColumn({ year, placements, violations, activeId, overId }: Y
           
           {/* Empty state if no placements */}
           {sortedPlacements.length === 0 && (
-            <div className="text-center text-gray-400 py-3 text-[10px]">
-              No terms
+            <div className="text-center text-gray-400 py-4 text-sm">
+              -
             </div>
           )}
         </div>
       </div>
       
-      {/* Violations for this year - show ALL */}
+      {/* Violations for this year - show ALL, inline */}
       {yearViolations.length > 0 && (
-        <div className="mt-1 space-y-0.5">
+        <div className="mt-1.5 space-y-1">
           {yearViolations.map((v, i) => (
             <div 
               key={v.id || i}
-              className={`text-[10px] px-1.5 py-1 rounded flex items-start gap-1 ${
+              className={`text-xs px-2 py-1.5 rounded flex items-start gap-1 ${
                 v.type === 'error' 
-                  ? 'bg-red-50 text-red-700 border border-red-100' 
-                  : 'bg-amber-50 text-amber-700 border border-amber-100'
+                  ? 'bg-red-50 text-red-700 border border-red-200' 
+                  : 'bg-amber-50 text-amber-700 border border-amber-200'
               }`}
             >
               {v.type === 'error' 
-                ? <AlertCircle className="h-2.5 w-2.5 mt-0.5 flex-shrink-0" />
-                : <AlertTriangle className="h-2.5 w-2.5 mt-0.5 flex-shrink-0" />
+                ? <AlertCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+                : <AlertTriangle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
               }
-              <span className="leading-tight">{v.message}</span>
+              <span className="leading-tight text-xs">{v.message}</span>
             </div>
           ))}
         </div>
